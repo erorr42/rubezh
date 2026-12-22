@@ -1,0 +1,226 @@
+'use strict';
+/* Сборка моделей оружия из модулей. Система координат: ствол вдоль -Z, ось канала y=0, f = -z (вперёд). */
+class Parts {
+  constructor(scale = 14) { this.m = new Map(); this.s = scale; }
+  add(g, mat, col) {
+    if (g.index) g = g.toNonIndexed(); if (!g.attributes.normal) g.computeVertexNormals();
+    const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), s = this.s;
+    for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ax >= ay && ax >= az) { u = p.getZ(i); v = p.getY(i); } else if (ay >= az) { u = p.getX(i); v = p.getZ(i); } else { u = p.getX(i); v = p.getY(i); } uv[i * 2] = u * s; uv[i * 2 + 1] = v * s; }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', p); o.setAttribute('normal', n); o.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (mat.vertexColors) { const c = new THREE.Color(col ?? 0xffffff), a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } o.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+    if (!this.m.has(mat)) this.m.set(mat, []); this.m.get(mat).push(o); return this;
+  }
+  build(parent = new THREE.Group()) { for (const [mat, gs] of this.m) { const me = new THREE.Mesh(mergeGeometries(gs), mat); me.castShadow = me.receiveShadow = true; parent.add(me); } return parent; }
+}
+const Geo = {
+  box(w, h, l, x, y, f, rx = 0, r = .0012) { const g = Math.min(w, h, l) > r * 2.5 ? new RoundedBoxGeometry(w, h, l, 1, r) : new THREE.BoxGeometry(w, h, l); if (rx) g.rotateX(rx); g.translate(x, y, -f); return g; },
+  cyl(r, l, x, y, f, r2 = r, seg = 20) { const g = new THREE.CylinderGeometry(r2, r, l, seg); g.rotateX(-Math.PI / 2); g.translate(x, y, -f); return g; }, // f — центр; r — сзади, r2 — спереди
+  cylX(r, l, x, y, f, seg = 14) { const g = new THREE.CylinderGeometry(r, r, l, seg); g.rotateZ(Math.PI / 2); g.translate(x, y, -f); return g; },
+  cylY(r, l, x, y, f, r2 = r, seg = 14) { const g = new THREE.CylinderGeometry(r2, r, l, seg); g.translate(x, y, -f); return g; },
+  /* профиль сбоку: точки [f, y] */
+  prof(pts, w, x = 0, bevel = .0015, holes) { const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); if (holes) for (const h of holes) sh.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))); const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(.0005, w - bevel * 2), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -(w - bevel * 2) / 2); g.rotateY(Math.PI / 2); g.translate(x, 0, 0); return g; },
+  /* тело вращения вдоль ствола: точки [r, f] */
+  lathe(pts, x = 0, y = 0, f = 0, seg = 28) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); g.rotateX(-Math.PI / 2); g.translate(x, y, -f); return g; },
+  torus(R, r, x, y, f, arc = 6.2832) { const g = new THREE.TorusGeometry(R, r, 8, 28, arc); g.translate(x, y, -f); return g; },
+};
+function rail(P, mat, f0, f1, y, x = 0, ang = 0) { // планка Пикатинни
+  const mk = (w, h, l, yy, f) => { const g = new THREE.BoxGeometry(w, h, l); g.translate(0, yy, 0); if (ang) g.rotateZ(ang); g.translate(x, y, -f); return g; };
+  P.add(mk(.0155, .006, f1 - f0, -.001, (f0 + f1) / 2), mat); for (let f = f0 + .004; f < f1 - .002; f += .01) P.add(mk(.0212, .0042, .0052, .0035, f), mat);
+}
+const curveMag = (f, y, w, len, curve, lean = 0) => { const a = [], b = [], n = 10; for (let i = 0; i <= n; i++) { const t = i / n, c = curve * t * t + lean * t, yy = y - len * t; const sl = (2 * curve * t + lean) / len; a.push([f + w / 2 + c, yy + sl * w / 2]); b.push([f - w / 2 + c, yy - sl * w / 2]); } return [...a, ...b.reverse()]; };
+
+/* ---------- шейдер линз ---------- */
+const RDS_T = .035;
+const LENS_VS = `varying vec3 vP; varying vec3 vE; uniform mat4 invM; void main(){ vP=position; vE=(invM*vec4(cameraPosition,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const RDS_FS = `varying vec3 vP; varying vec3 vE; uniform sampler2D ret; uniform float T; uniform vec3 tint;
+void main(){ vec3 d=vP-vE; if(d.z>-1e-4) discard; vec2 a=d.xy/-d.z; vec2 uv=a/(2.*T)+.5; vec4 r=vec4(0.); if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.) r=texture2D(ret,uv); r.a=min(1.,r.a*1.7); float al=.07; vec3 c=tint*al*(1.-r.a)+r.rgb*r.a*1.0; gl_FragColor=vec4(c, max(al,r.a)); }`;
+const SCOPE_FS = `varying vec3 vP; varying vec3 vE; uniform sampler2D pic; uniform sampler2D ret; uniform float T; uniform float R; uniform float on;
+#include <common>
+void main(){ vec3 d=vP-vE; vec2 a=d.xy/max(1e-3,-d.z); vec2 uv=a/(2.*T)+.5; float rr=length(vP.xy)/R;
+ vec2 q=vP.xy/R + vE.xy/R*3.2; float eye=clamp((length(vE)-.13)*9.,0.,1.); float sh=1.-smoothstep(.93-eye*.6,1.02-eye*.3,length(q)); float fld=1.-smoothstep(.965,.995,length(a)/T); float vis=sh*fld*(1.-smoothstep(.95,.99,rr))*on;
+ vec2 ca=(uv-.5)*.004*dot(uv-.5,uv-.5)*4.; vec3 c=vec3(texture2D(pic,uv+ca).r,texture2D(pic,uv).g,texture2D(pic,uv-ca).b);
+ gl_FragColor=vec4(c*vec3(.96,1.,.97),1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ vec4 r=texture2D(ret,uv); vec3 o=mix(gl_FragColor.rgb,r.rgb,r.a)*vis; vec3 rf=normalize(vec3(vP.xy/R*.6,1.)); o+=vec3(.05,.07,.09)*(1.-on)*(.4+rf.y); gl_FragColor=vec4(o,1.); }`;
+
+/* Рисует сетку: T — тангенс полуполя холста, M — кратность, bdc — [ [дист, мрад] ] */
+function drawReticle(c, o) {
+  const g = c.getContext('2d'), S = c.width, h = S / 2, px = h / (o.T / o.M * 1000), z = o.size; g.clearRect(0, 0, S, S); g.save(); g.translate(h, h);
+  const rgb = parseInt(o.col.slice(1), 16), lit = o.col !== '#000000', k = o.br, mixc = v => Math.min(255, v * k + (k > .75 ? (k - .75) * 260 : 0)) | 0; const C = lit ? `rgb(${mixc(rgb >> 16)},${mixc(rgb >> 8 & 255)},${mixc(rgb & 255)})` : '#000', B = '#050505';
+  const sc = o.scope, u = S / 512; const line = (x0, y0, x1, y1, w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }, dot = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, ring = (r, w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
+  const q = (sc ? 1 : 2.2) * z * u, chev = (x, y, s, w, col) => { g.strokeStyle = col; g.lineWidth = w * u; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(x - s, y + s * 1.5); g.lineTo(x, y); g.lineTo(x + s, y + s * 1.5); g.stroke(); };
+  g.font = `${11 * u}px "Sofia Sans Extra Condensed",Arial Narrow,sans-serif`; g.textBaseline = 'middle';
+  const post = (r0, w) => { line(-h, 0, -r0, 0, w, B); line(r0, 0, h, 0, w, B); line(0, r0, 0, h, w, B); };
+  const W = sc ? 1 : 3.3;
+  switch (o.type) {
+    case 'dot': dot(0, 0, (sc ? 4.2 : 6) * q, C); break;
+    case 'circledot': ring(30 * q, 3 * W, C); dot(0, 0, 3 * q, C); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); line(30 * q, 0, 38 * q, 0, 3 * W, C); g.restore(); } if (sc) { post(150 * u, 4); line(-150 * u, 0, -46 * q, 0, 1.2, B); line(46 * q, 0, 150 * u, 0, 1.2, B); line(0, 46 * q, 0, 150 * u, 1.2, B); } break;
+    case 'kobra': line(-24 * q, 0, -7 * q, 0, 3 * W, C); line(7 * q, 0, 24 * q, 0, 3 * W, C); line(0, 7 * q, 0, 26 * q, 3 * W, C); dot(0, 0, 2.6 * q, C); break;
+    case 'cross': line(-24 * q, 0, 24 * q, 0, 2.4 * W, C); line(0, -24 * q, 0, 24 * q, 2.4 * W, C); break;
+    case 'chevron': chev(0, 0, 11 * q, 3 * W, C); if (sc) { post(140 * u, 4); } break;
+    case 'acog': chev(0, 0, 11 * q, 3.4, C); line(0, 24 * q, 0, h * .72, 1.4, B); line(-h, 0, -h * .55, 0, 3, B); line(h * .55, 0, h, 0, 3, B); g.fillStyle = B; for (const [d, m] of o.bdc) { const y = m * px; if (y > h * .7 || y < 20 * q) continue; const w = .5 * 1000 / d * px * .5; line(-w, y, w, y, 1.8, B); g.fillText(d / 100, w + 6 * u, y); } break;
+    case 'mil': case 'tree': { line(-h, 0, h, 0, 1.15, B); line(0, -h, 0, h, 1.15, B); const stp = px < 5 * u ? 5 : 1, max = Math.min(60, h / px); for (let i = stp; i < max; i += stp) { const L = (i % 5 === 0 ? 9 : 5) * u; for (const s of [-1, 1]) { line(s * i * px, -L, s * i * px, L, 1.2, B); line(-L, s * i * px, L, s * i * px, 1.2, B); } if (i % (px > 24 * u ? 2 : 10) === 0) { g.fillStyle = B; g.fillText(i, L + 4 * u, i * px); } if (o.type === 'tree' && i > 1) for (let j = 1; j <= i * .6 + 1; j++) for (const s of [-1, 1]) dot(s * j * px, i * px, 1.3 * u, B); } if (px > 14 * u) for (let i = .5; i < max; i++) for (const s of [-1, 1]) { line(s * i * px, -3 * u, s * i * px, 3 * u, 1, B); line(-3 * u, s * i * px, 3 * u, s * i * px, 1, B); } line(-h, 0, -h * .72, 0, 4.5, B); line(h * .72, 0, h, 0, 4.5, B); line(0, h * .72, 0, h, 4.5, B); if (lit) { line(-16 * q, 0, 16 * q, 0, 1.8, C); line(0, -16 * q, 0, 16 * q, 1.8, C); } dot(0, 0, 1.8 * q, C); break; }
+    case 'german': post(70 * u, 5.5); line(-70 * u, 0, 70 * u, 0, 1.2, B); line(0, -70 * u, 0, 70 * u, 1.2, B); dot(0, 0, 3 * q, C); break;
+    case 'pso': chev(0, 0, 8 * q, 2.4, C); for (let i = 1; i < 4; i++) { const b = o.bdc[i + 3]; if (b) chev(0, b[1] * px, 6 * q, 2, C); } for (let i = 1; i <= 10; i++) for (const s of [-1, 1]) { const x = s * i * px; line(x, 6 * u, x, (i % 5 ? 13 : 20) * u, 1.3, C); } g.beginPath(); g.strokeStyle = B; g.lineWidth = 1.4 * u; for (let d = 200; d <= 1000; d += 20) { const x = -h * .62 + (d - 200) / 800 * h * .42, y = h * .52 - 1700 / d * px; d === 200 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); line(-h * .62, h * .52, -h * .18, h * .52, 1.4, B); g.fillStyle = B; for (const d of [2, 4, 6, 8, 10]) { const x = -h * .62 + (d - 2) / 8 * h * .42; g.fillText(d, x - 2 * u, h * .52 - 17 / d * px - 9 * u); } break;
+  }
+  g.restore();
+}
+
+/* ---------- прицелы ---------- */
+/* Возвращает { group, lens, axis (y оси), rearF } ; f0 — центр прицела на планке */
+function buildOptic(m, opt, railY, f0, lod) {
+  const grp = new THREE.Group(), P = new Parts(), a = MAT.gAnod, h = m.h + opt.riser * .008, y = railY + h, L = m.len, R = m.R; let lz = 0;
+  const base = (w, l, top) => { P.add(Geo.box(w, .008, l, 0, railY + .007, f0), a); const hh = top - railY - .011; if (hh > .003) P.add(Geo.box(w * .55, hh, l * .7, 0, railY + .011 + hh / 2, f0), a); P.add(Geo.cylX(.005, w + .012, w * .15, railY + .006, f0), MAT.gMetal); };
+  const tube = pts => P.add(Geo.lathe(pts, 0, y, f0, 56), a);
+  if (m.st === 'micro') { base(.03, .038, y - R); const o = R + .0035; tube([[R, -L / 2], [o, -L / 2], [o + .001, -L / 2 + .006], [o, -L / 2 + .009], [o, L / 2 - .009], [o + .001, L / 2 - .006], [o, L / 2], [R, L / 2], [R, -L / 2]]); P.add(Geo.cylX(.0085, .014, o + .005, y + .002, f0), a); P.add(Geo.cylX(.0065, .004, o + .013, y + .002, f0), MAT.gMetal); P.add(Geo.cylY(.006, .009, 0, y + o + .003, f0 + .004), a); }
+  else if (m.st === 'holo') { base(.033, .085, railY + .014); P.add(Geo.box(.036, .018, .09, 0, railY + .02, f0), a); P.add(Geo.box(.034, .009, .03, 0, railY + .032, f0 - .028), a); const w = .043, hh = .037, fr = [[-w / 2, -.019], [-w / 2, hh / 2], [-w / 2 + .007, hh / 2 + .006], [w / 2 - .007, hh / 2 + .006], [w / 2, hh / 2], [w / 2, -.019]], inn = [[-w / 2 + .005, -.016], [w / 2 - .005, -.016], [w / 2 - .005, hh / 2 - .001], [w / 2 - .01, hh / 2 + .002], [-w / 2 + .01, hh / 2 + .002], [-w / 2 + .005, hh / 2 - .001]]; const sh = new THREE.Shape(fr.map(p => new THREE.Vector2(...p))); sh.holes.push(new THREE.Path(inn.map(p => new THREE.Vector2(...p)))); const g = new THREE.ExtrudeGeometry(sh, { depth: .036, bevelEnabled: true, bevelSize: .001, bevelThickness: .001, bevelSegments: 1 }); g.translate(0, y, -f0 - .036); P.add(g, a); for (const dx of [-.008, .008]) P.add(Geo.cyl(.004, .004, dx, railY + .03, f0 - .046), MAT.gPoly); lz = .012; }
+  else if (m.st === 'open') { base(.03, .055, y - R - .002); P.add(Geo.box(.032, .02, .058, 0, y - R - .008, f0), a); P.add(Geo.torus(R + .0015, .0022, 0, y, f0 + .02), a); P.add(Geo.box(.004, .012, .02, R + .003, y - .013, f0 + .012), a); P.add(Geo.box(.004, .012, .02, -R - .003, y - .013, f0 + .012), a); lz = .02; }
+  else if (m.st === 'rmr') { P.add(Geo.box(.027, .009, .045, 0, railY + .0045, f0), a); const w = .029, sh = new THREE.Shape(); sh.moveTo(-w / 2, -.013); sh.lineTo(-w / 2, .008); sh.lineTo(-.009, .0145); sh.lineTo(.009, .0145); sh.lineTo(w / 2, .008); sh.lineTo(w / 2, -.013); const ho = new THREE.Path(); ho.moveTo(-.0115, -.0095); ho.lineTo(.0115, -.0095); ho.lineTo(.0115, .006); ho.lineTo(.0075, .0115); ho.lineTo(-.0075, .0115); ho.lineTo(-.0115, .006); sh.holes.push(ho); const g = new THREE.ExtrudeGeometry(sh, { depth: .009, bevelEnabled: true, bevelSize: .0008, bevelThickness: .0008, bevelSegments: 1 }); g.translate(0, y, -f0 - .016); P.add(g, a); lz = .011; }
+  else { // оптика: труба по профилю
+    const o = R + .004, e = -L / 2, F = L / 2;
+    if (m.st === 'tube') { const ob = m.obj + .003; base(.03, L * .42, y - .0135); for (const d of [-1, 1]) P.add(Geo.lathe([[.0135, -.009], [.0185, -.009], [.0185, .009], [.0135, .009]], 0, y, f0 + d * L * .17), a); tube([[R, e + .012], [R, e], [o, e], [o, e + .035], [o - .001, e + .038], [o + .001, e + .044], [o + .001, e + .058], [.0135, e + .072], [.0135, F - .075], [ob, F - .035], [ob, F], [ob - .003, F], [ob - .003, F - .012]]); for (let i = 0; i < 12; i++) { const t = i / 12 * 6.283; const g = new THREE.BoxGeometry(.002, .002, .012); g.translate(0, o + .0018, 0); g.rotateZ(t); g.translate(0, y, -(f0 + e + .051)); P.add(g, a); } P.add(Geo.box(.004, .011, .006, o * .7, y + o * .7, f0 + e + .051, 0), a); }
+    else if (m.st === 'acog') { base(.026, .075, y - R - .004); tube([[R, e + .012], [R, e], [o, e], [o + .001, e + .02], [.0155, e + .045], [.0155, F - .06], [.0225, F - .035], [.0225, F], [.019, F], [.019, F - .012]]); P.add(Geo.box(.024, .02, .07, 0, y - .012, f0 - .004), a); P.add(Geo.cyl(.0032, .065, 0, y + .019, f0 + .012), MAT.laser); }
+    else { base(.034, .1, y - R - .002); tube([[R, e + .012], [R, e], [o, e], [o + .001, e + .024], [.018, e + .04], [.018, F - .05], [.0245, F - .03], [.0245, F], [.021, F], [.021, F - .012]]); P.add(Geo.box(.036, .034, .06, 0, y - .002, f0 - .005), a); P.add(Geo.box(.05, .006, .012, 0, y - .012, f0 + .012), MAT.gMetal); }
+    P.add(Geo.cylY(.0095, .016, 0, y + .021, f0 + .002), a); P.add(Geo.cylY(.011, .008, 0, y + .032, f0 + .002), a); P.add(Geo.cylX(.0095, .018, .022, y, f0 + .002), a); P.add(Geo.cylX(.011, .007, .034, y, f0 + .002), a); if (m.id === 'op_hi') P.add(Geo.cylX(.012, .016, -.022, y, f0 + .002), a);
+    const og = new THREE.CircleGeometry((m.st === 'tube' ? m.obj : .019), 28); og.rotateY(Math.PI); og.translate(0, y, -(f0 + F - .01)); const om = new THREE.Mesh(og, MAT.gGlass); grp.add(om); lz = e + .004;
+  }
+  P.build(grp); let lens = null;
+  if (!lod) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = m.kind === 'scope' ? 1024 : 512; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.NoColorSpace; tx.generateMipmaps = true; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.anisotropy = 4;
+    let geo; if (m.st === 'holo') { geo = new THREE.PlaneGeometry(.035, .036); } else if (m.st === 'rmr') { geo = new THREE.PlaneGeometry(.024, .0215); geo.translate(0, .0008, 0); } else geo = new THREE.CircleGeometry(R + .0004, 40);
+    const U = { invM: { value: new THREE.Matrix4() }, ret: { value: tx }, T: { value: m.kind === 'scope' ? m.T : RDS_T }, R: { value: R }, on: { value: 0 }, pic: { value: null }, tint: { value: new THREE.Color(m.st === 'open' ? 0x6a5a90 : 0x406a80) } };
+    const mt = m.kind === 'scope' ? new THREE.ShaderMaterial({ vertexShader: LENS_VS, fragmentShader: SCOPE_FS, uniforms: U }) : new THREE.ShaderMaterial({ vertexShader: LENS_VS, fragmentShader: RDS_FS, uniforms: U, transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, side: THREE.DoubleSide });
+    lens = new THREE.Mesh(geo, mt); lens.position.set(0, y, -(f0 + lz)); lens.renderOrder = 5; lens.onBeforeRender = () => { U.invM.value.copy(lens.matrixWorld).invert(); mt.uniformsNeedUpdate = true; }; lens.userData = { canvas: cv, tex: tx }; grp.add(lens);
+  }
+  return { group: grp, lens, axis: y, rearF: f0 - L / 2 };
+}
+
+/* ---------- оружие целиком ---------- */
+function buildGun(b, lod = false) {
+  const w = WEAPONS[b.w], md = b.mods, root = new THREE.Group(), P = new Parts(), g = { root, build: b, anchors: {} };
+  const me = MAT.gMetal, an = MAT.gAnod, po = MAT.gPoly, st = MAT.gSteel;
+  const bolt = new THREE.Group(), mag = new THREE.Group(), trig = new THREE.Group(); root.add(bolt, mag, trig); const PB = new Parts(), PM = new Parts(), PT = new Parts();
+  const mm = M[md.mag], op = M[md.optic], bl = M[md.barrel], mz = M[md.muzzle], ta = M[md.tactical], fg = md.foregrip && M[md.foregrip], hg = md.handguard && M[md.handguard]; const iron = op.kind === 'iron';
+  let railY, muzzleF, optF, axis, eyeF, hgF0, hgF1, hgR, gripC, gripTilt, leftC;
+  const pgrip = (f, y, big = 1) => { const s = md.grip && M[md.grip], mt = s && s.tan ? MAT.gTan : po; P.add(Geo.prof([[f + .024, y], [f - .014, y], [f - .026, y - .012], [f - .03, y - .03], [f - .046, y - .092], [f - .042, y - .098], [f - .008, y - .102], [f - .003, y - .097], [f + .008, y - .05], [f + .017, y - .03]], .029, 0, .006), mt); if (s && s.st) for (let i = 0; i < 6; i++) P.add(Geo.box(.0305, .004, .026, 0, y - .034 - i * .01, f - .012 - i * .0052, -.25), mt); gripC = [0, y - .043, f - .012]; gripTilt = -.27; };
+
+  if (w.plat === 'ar') {
+    const k = w.big ? 1.08 : 1, len = w.smg ? .165 : .19 * k; railY = .031; hgF0 = len;
+    P.add(Geo.prof([[-.002, -.018], [-.002, .012], [.006, .024], [len, .024], [len, -.018]], .032 * k, 0, .003), an);
+    P.add(Geo.box(.012, .02, .05, .017, .0, .035, 0, .003), an); P.add(Geo.cylX(.0065, .02, .018, .002, .03), an); // выступ и досылатель
+    P.add(Geo.prof([[-.004, -.018], [len - .004, -.018], [len - .004, -.03], [len - .018, -.066 * k], [.105, -.062 * k], [.1, -.045], [.036, -.045], [.0, -.036]], .029 * k, 0, .0025), an);
+    P.add(Geo.box(.011, .003, .064, 0, -.071, .073), an); P.add(Geo.box(.011, .026, .003, 0, -.058, .042, .2), an);
+    P.add(Geo.box(.0015, .017, .056, .0163 * k, .001, .125), MAT.gInner); P.add(Geo.box(.003, .003, .06, .0165 * k, -.011, .125), me); // окно
+    PB.add(Geo.box(.003, .013, .054, .0168 * k, .001, .125), st); PB.add(Geo.box(.036, .006, .016, 0, .0195, -.007), an); g.boltTravel = .05;
+    P.add(Geo.cylX(.004, .004, .0165 * k, -.03, .118), me); P.add(Geo.cylX(.0055, .006, -.0165, -.03, .042), me); P.add(Geo.box(.004, .004, .016, -.018, -.03, .047), me); P.add(Geo.box(.004, .018, .009, -.0165, -.022, .112), me);
+    for (const f of [.016, len - .02]) P.add(Geo.cylX(.004, .031 * k, 0, -.027, f), me);
+    rail(P, an, .004, len, railY - .003);
+    PT.add(Geo.prof([[.074, -.046], [.066, -.046], [.066, -.056], [.071, -.067], [.074, -.066], [.071, -.056]], .006, 0, .001), me);
+    pgrip(.03, -.042);
+    // приклад
+    const s = M[md.stock]; P.add(Geo.cyl(.0145, .175, 0, -.003, -.088), an); P.add(Geo.cyl(.0175, .006, 0, -.003, -.004), me);
+    stockAR(P, s, po);
+    // ствол и цевьё
+    muzzleF = len - .012 + bl.len; const maxHg = w.smg ? Math.min(.2, bl.len + .0) : w.big ? .33 : hg.st === 'poly' ? .185 : bl.len < .3 ? .21 : .29; hgF1 = Math.min(len + maxHg, muzzleF - .012);
+    P.add(Geo.cyl(w.big ? .0115 : .0098, bl.len + .012, 0, 0, len - .012 + bl.len / 2, w.big ? .0095 : .0078), me);
+    P.add(Geo.cylX(.0045, .001, 0, 0, len), me); handguard(P, hg, hgF0, hgF1, railY);
+    if (hg.st === 'poly') { P.add(Geo.box(.022, .03, .024, 0, .008, hgF1 + .02), me); }
+    const mw = w.smg ? .036 : w.big ? .076 : .062, mth = w.smg ? .02 : .0235 * k, mf = w.smg ? .128 : .133; g.magPos = [0, -.05, mf];
+    PM.add(Geo.prof(curveMag(0, .02, mw, mm.len + .02, w.big ? .002 : mm.cap <= 20 ? .002 : w.smg ? .02 : mm.len * .19, w.smg ? .012 : 0), mth * (mm.wide || 1), 0, .003), mm.st === 'steel' ? MAT.gAnod : po);
+    if (!lod && mm.st !== 'steel') for (let i = 0; i < 5; i++) { const t = .45 + i * .11, cv = (w.big ? .002 : w.smg ? .02 : mm.len * .19) * t * t + (w.smg ? .012 * t : 0); PM.add(Geo.box(mth + .002, .004, mw * .85, 0, .02 - (mm.len + .02) * t, cv, w.big ? 0 : t * .3), po); }
+    PM.add(Geo.box(.009, .008, .04, 0, .026, 0), MAT.gBrass);
+    optF = .1; axis = railY + .036; eyeF = -.075; leftC = [0, 0, lerp(hgF0, hgF1, w.smg ? .55 : .62)]; g.anchors.stock = [0, -.02, -.17];
+  } else if (w.plat === 'ak') {
+    const wd = md.stock === 'st_akw' ? MAT.gWood : po; railY = .046;
+    P.add(Geo.prof([[-.012, -.044], [-.012, -.008], [.21, -.008], [.21, -.036], [.17, -.047], [.02, -.047]], .031, 0, .0015), me);
+    P.add(Geo.prof([[-.01, -.01], [-.008, .012], [.0, .021], [.165, .021], [.168, -.01]], .029, 0, .008), me); // крышка
+    for (const f of [.03, .05, .07, .09]) P.add(Geo.box(.0302, .024, .0045, 0, .005, f, 0, .006), me);
+    P.add(Geo.prof([[.165, -.02], [.165, .016], [.195, .026], [.235, .024], [.24, -.02]], .025, 0, .002), me); // колодка прицела
+    P.add(Geo.box(.0015, .015, .068, .0152, .003, .115), MAT.gInner); PB.add(Geo.box(.003, .012, .066, .0155, .003, .115), st); PB.add(Geo.cylX(.0045, .028, .028, .003, .138), st); PB.add(Geo.box(.008, .008, .012, .018, .003, .136), st); g.boltTravel = .075;
+    P.add(Geo.prof([[.0, -.018], [.006, -.012], [.1, -.017], [.14, -.022], [.14, -.026], [.1, -.024], [.0, -.027]], .002, .0165, .0005), me); P.add(Geo.cylX(.006, .003, .0165, -.02, .004), me);
+    for (const f of [.012, .05, .165, .185]) P.add(Geo.cylX(.003, .0325, 0, -.035, f, 8), me);
+    P.add(Geo.box(.012, .003, .068, 0, -.077, .073), me); P.add(Geo.box(.012, .032, .003, 0, -.062, .107), me); P.add(Geo.box(.012, .03, .003, 0, -.062, .04, .25), me);
+    PT.add(Geo.prof([[.076, -.047], [.068, -.047], [.067, -.058], [.073, -.071], [.077, -.069], [.073, -.058]], .006, 0, .001), me);
+    pgrip(.026, -.044);
+    const s = M[md.stock];
+    if (s.st === 'akp' || s.st === 'akw') { const mt = s.st === 'akw' ? MAT.gWood : po; P.add(Geo.prof([[-.008, -.01], [-.03, -.008], [-.215, -.032], [-.218, -.14], [-.205, -.143], [-.03, -.052], [-.008, -.046]], .031, 0, .006), mt); P.add(Geo.prof([[-.214, -.03], [-.222, -.031], [-.224, -.141], [-.216, -.143]], .032, 0, .002), me); if (s.st === 'akp') P.add(Geo.box(.033, .016, .1, 0, -.05, -.125, -.18), po); }
+    else { P.add(Geo.cyl(.0145, .175, 0, -.018, -.1), an); P.add(Geo.box(.024, .034, .014, 0, -.022, -.016), an); const Q = new Parts(); stockAR(Q, s, po); for (const [mt, gs] of Q.m) for (const x of gs) { x.translate(0, -.015, .012); P.add(x, mt); } }
+    hgF0 = .205; hgF1 = .345; muzzleF = .17 + bl.len; const fs = muzzleF - .045;
+    P.add(Geo.cyl(.0092, bl.len, 0, 0, .17 + bl.len / 2, .0075), me); P.add(Geo.cyl(.0085, Math.max(.05, (bl.len < .4 ? .365 : .41) - .24), 0, .021, (.24 + (bl.len < .4 ? .365 : .41)) / 2), me); // газовая трубка
+    const gb = bl.len < .4 ? .375 : .415; P.add(Geo.prof([[gb - .022, -.012], [gb + .02, -.012], [gb + .02, .008], [gb + .008, .03], [gb - .022, .031]], .02, 0, .002), me);
+    P.add(Geo.cyl(.0025, Math.max(.02, fs - gb), 0, -.017, (gb + fs) / 2), st);
+    handguard(P, hg, hgF0, hgF1, railY, true);
+    P.add(Geo.prof([[fs - .02, -.012], [fs + .016, -.012], [fs + .016, .008], [fs + .007, .026], [fs - .007, .026], [fs - .02, .01]], .019, 0, .002), me);
+    if (bl.len < .4 || fs > 0) { P.add(Geo.cylY(.0011, .02, 0, .036, fs), me); for (const x of [-1, 1]) P.add(Geo.box(.0022, .026, .012, x * .0095, .036, fs), me); }
+    P.add(Geo.box(.017, .005, .055, 0, .029, .205, .06), me); // планка прицельная
+    if (iron) { for (const x of [-1, 1]) P.add(Geo.box(.0078, .01, .003, x * .0055, .041, .18), me); P.add(Geo.box(.0188, .005, .003, 0, .0345, .18), me); }
+    if (!iron) { P.add(Geo.box(.004, .024, .075, -.0175, -.014, .06), an); P.add(Geo.prof([[.03, -.02], [.1, -.02], [.115, .03], [.115, .04], [.015, .04], [.015, .03]], .005, -.0195, .001), an); P.add(Geo.box(.024, .006, .13, -.008, .0385, .07), an); rail(P, an, .005, .135, railY - .003); }
+    const c = w.cal === '7.62x39' ? .062 : .04; g.magPos = [0, -.035, .138]; const L = mm.len;
+    PM.add(Geo.prof(curveMag(0, .012, .064, L + .01, c * (L / .2) ** 2, .004), .0245, 0, .002), w.cal === '7.62x39' ? me : po); if (!lod) for (const dx of [-.012, .012]) PM.add(Geo.prof(curveMag(.0, -.03, .018, L - .045, c * (L / .2) ** 2 * .9, .006), .004, dx, .0012), w.cal === '7.62x39' ? me : po);
+    optF = .072; axis = .0445; eyeF = iron ? -.07 : -.075; leftC = [0, 0, .275]; g.anchors.stock = [0, -.05, -.15];
+  } else { // пистолет
+    railY = .0145; muzzleF = .075 + bl.len; hgR = .02;
+    PB.add(Geo.prof([[0, -.012], [0, .012], [.002, .015], [.18, .015], [.185, .009], [.185, -.012]], .0255, 0, .0018), me); for (let i = 0; i < 6; i++) PB.add(Geo.box(.0262, .018, .0016, 0, .002, .008 + i * .005, 0, .0003), an);
+    PB.add(Geo.box(.0125, .002, .03, .005, .0148, .09), st);
+    for (const x of [-1, 1]) PB.add(Geo.box(.0062, .0065, .005, x * .0053, .018, .008), an); PB.add(Geo.box(.0032, .0062, .004, 0, .0178, .176), an); if (!lod) { for (const x of [-.0053, .0053]) PB.add(Geo.box(.0016, .0016, .0004, x, .0185, .0052, 0, 0), new THREE.MeshBasicMaterial({ color: 0xd8ffe0 })); PB.add(Geo.box(.0016, .0016, .0004, 0, .0188, .1738, 0, 0), new THREE.MeshBasicMaterial({ color: 0xffffff })); }
+    P.add(Geo.prof([[.004, -.012], [.182, -.012], [.182, -.025], [.12, -.028], [.055, -.03], [.03, -.03], [.006, -.022]], .025, 0, .002), po); P.add(Geo.prof([[.056, -.024], [.008, -.018], [-.006, -.022], [-.012, -.03], [-.022, -.1], [-.028, -.118], [.022, -.122], [.028, -.1], [.044, -.045]], .0285, 0, .005), po);
+    P.add(Geo.box(.01, .003, .048, 0, -.062, .083), po); P.add(Geo.box(.01, .036, .0035, 0, -.044, .108, -.15), po); PT.add(Geo.prof([[.082, -.028], [.074, -.028], [.072, -.04], [.076, -.053], [.08, -.052], [.077, -.04]], .006, 0, .001), po);
+    P.add(Geo.cyl(.0068, bl.len, 0, 0, .075 + bl.len / 2), st); rail(P, po, .125, .178, -.0265, 0, Math.PI);
+    PM.add(Geo.prof(curveMag(0, 0, .034, mm.len, -.022, 0), .019, 0, .002), po); PM.add(Geo.box(.026, .01, .05, 0, -mm.len, -.024, -.2), po); g.magPos = [0, -.02, .021];
+    g.boltTravel = .038; gripC = [0, -.066, .006]; gripTilt = -.2; leftC = [0, -.07, .012]; optF = .03; axis = .0207; eyeF = -.42; g.pistol = 1; hgF0 = .12; hgF1 = .18; hgR = .015; g.anchors.stock = [0, 0, 0];
+  }
+  // дульное
+  const mr = w.big ? .0135 : w.plat === 'pistol' ? .0085 : .0115;
+  const addMz = () => { const f = muzzleF; if (mz.sup) { const L = (mz.short ? .125 : .17) * (w.big ? 1.15 : 1), r = w.smg || w.side ? .0185 : .0205; P.add(Geo.lathe([[.007, -.004], [r - .004, 0], [r, .006], [r, L - .006], [r - .003, L], [.0055, L], [.0045, L - .02]], 0, 0, f), mz.short ? me : an); for (let i = 0; i < 5; i++) P.add(Geo.torus(r, .0009, 0, 0, f + .012 + i * .005), me); return f + L; }
+    if (mz.id === 'mz_none') { P.add(Geo.cyl(mr * .82, .012, 0, 0, f - .004), st); return f; }
+    const L = mz.id === 'mz_ak' ? .075 : mz.id === 'mz_brake' ? .07 : .046; P.add(Geo.lathe([[mr * .8, -.004], [mr, 0], [mr, L - .003], [mr - .002, L], [.0045, L], [.004, L - .015]], 0, 0, f), me); const n = mz.id === 'mz_bird' ? 1 : mz.id === 'mz_comp' ? 3 : 2; for (let i = 0; i < n; i++) { const ff = f + L * (n === 1 ? .6 : .35 + i * .5 / n); for (const s of [-1, 1]) P.add(Geo.box(.0015, mr * .9, n === 1 ? .024 : .008, s * mr * .99, 0, ff, 0, .0002), MAT.gInner); if (n === 1) P.add(Geo.box(mr * .5, .0015, .024, 0, mr * .99, ff, 0, .0002), MAT.gInner); } return f + L; };
+  const mzEnd = addMz(); g.muzzleF = mzEnd;
+  if (hg) { hgR = hg.st === 'quad' ? .026 : hg.st === 'mlok' ? .021 : .025; }
+  // передняя рукоять
+  const bot = w.plat === 'ak' ? -.03 : -hgR; g.leftVert = false;
+  if (fg && fg.st) { const f = leftC[2] + .01, y = w.plat === 'ak' && hg.st !== 'quad' ? -.026 : -.024; if (fg.st === 'vert') { P.add(Geo.box(.024, .01, .04, 0, y - .003, f), po); P.add(Geo.cylY(.0125, .085, 0, y - .048, f, .0145), po); for (let i = 0; i < 6; i++) P.add(Geo.cylY(.0152, .003, 0, y - .025 - i * .011, f), po); g.leftVert = true; leftC = [0, y - .045, f]; } else if (fg.st === 'stub') { P.add(Geo.box(.022, .008, .045, 0, y - .002, f), po); P.add(Geo.prof([[f + .014, y], [f - .016, y], [f - .02, y - .045], [f - .015, y - .05], [f + .004, y - .05], [f + .008, y - .045]], .022, 0, .004), po); g.leftVert = true; leftC = [0, y - .028, f - .004]; } else if (fg.st === 'afg') { P.add(Geo.prof([[f + .06, y], [f - .05, y], [f - .052, y - .012], [f - .03, y - .034], [f - .018, y - .034], [f + .05, y - .008]], .024, 0, .004), po); } else if (fg.st === 'bipod') { const bf = hgF1 - .03; P.add(Geo.box(.03, .014, .03, 0, y - .004, bf), me); for (const s of [-1, 1]) { P.add(Geo.cyl(.005, .13, s * .017, y - .014, bf - .07), me); P.add(Geo.cyl(.0035, .06, s * .017, y - .014, bf - .15), st); P.add(Geo.cyl(.007, .012, s * .017, y - .014, bf - .182), po); } } }
+  // тактический блок
+  g.tacPos = null;
+  if (ta.light || ta.laser) { if (g.pistol) { P.add(Geo.box(.024, .02, .042, 0, -.04, .15), po); if (ta.light) { P.add(Geo.cyl(.011, .022, 0, -.041, .18, .0125), an); P.add(Geo.cyl(.0105, .001, 0, -.041, .1915), MAT.gGlass); } g.tacPos = [0, -.041, .192]; }
+    else { const x = -(hgR + .012), f = hgF1 - .045; if (ta.id === 'tc_peq') { P.add(Geo.box(.044, .02, .078, 0, railY + .012, f + .0), po); P.add(Geo.cyl(.0095, .016, -.011, railY + .013, f + .044), an); P.add(Geo.cyl(.0065, .016, .012, railY + .013, f + .044), an); P.add(Geo.cyl(.0085, .001, -.011, railY + .013, f + .0525), MAT.gGlass); g.tacPos = [-.011, railY + .013, f + .053]; } else if (ta.light) { P.add(Geo.box(.012, .014, .03, x + .008, .002, f), an); P.add(Geo.lathe([[.009, -.06], [.0105, -.058], [.0105, .01], [.014, .02], [.014, .038], [.012, .038], [.012, .034]], x - .004, .002, f, 18), an); P.add(Geo.cyl(.012, .001, x - .004, .002, f + .034), MAT.gGlass); g.tacPos = [x - .004, .002, f + .036]; } else { P.add(Geo.box(.022, .022, .052, x, .002, f), po); P.add(Geo.cyl(.005, .004, x, .002, f + .027), st); g.tacPos = [x, .002, f + .03]; } } }
+  // прицел
+  const sh = (b.opt.shift || 0) * .01;
+  if (!iron) { const onHg = 0; const f0 = (g.pistol ? optF : (op.kind === 'scope' ? Math.max(optF, op.len / 2 - .035) : optF + .01)) + (g.pistol ? 0 : sh); const o = buildOptic(op, b.opt, railY, f0, lod); (g.pistol ? bolt : root).add(o.group); g.optic = o; axis = o.axis; eyeF = op.kind === 'scope' ? o.rearF - (.072 + (op.len > .28 ? .004 : 0)) : g.pistol ? -.36 : Math.min(-.06, o.rearF - .11); }
+  else if (w.plat === 'ar') { const y = railY; P.add(Geo.box(.022, .009, .03, 0, y + .006, .024), an); P.add(Geo.box(.012, .022, .004, 0, y + .02, .02), an); P.add(Geo.torus(.0062, .0017, 0, axis, .02), an); const ff = hgF1 - .018, fy = railY; P.add(Geo.box(.022, .009, .024, 0, fy + .006, ff), an); for (const s of [-1, 1]) P.add(Geo.box(.0025, .034, .013, s * .0095, fy + .024, ff), an); P.add(Geo.cylY(.0014, axis - fy - .008, 0, (axis + fy + .008) / 2 - .0, ff, .0009), me); }
+  P.build(root); PB.build(bolt); PM.build(mag); PT.build(trig); mag.position.set(g.magPos[0], g.magPos[1], -g.magPos[2]); trig.children.forEach(c => c.castShadow = false);
+  Object.assign(g, { bolt, mag, trig, axis, eyeF, gripC, gripTilt, leftC, hgR, railY, len: mzEnd });
+  Object.assign(g.anchors, { muzzle: [0, 0, muzzleF + .02], barrel: [0, 0, muzzleF - .04], handguard: [0, -.01, lerp(hgF0, hgF1, .3)], foregrip: [0, -.05, leftC[2]], tactical: g.tacPos || [0, 0, hgF1 - .02], optic: [0, axis, optF], mag: [0, g.magPos[1] - .09, g.magPos[2] + .01], grip: [0, -.09, .01], ammo: g.pistol ? [0, 0, .09] : [.0, .0, g.magPos[2] - .01] });
+  g.cases = { x: .02, f: g.pistol ? .09 : .125 }; return g;
+}
+function stockAR(P, s, po) {
+  if (s.st === 'ctr' || s.st === 'moe') { const mt = s.st === 'moe' ? MAT.gTan : po; P.add(Geo.prof([[-.075, .013], [-.205, .017], [-.222, .012], [-.228, -.1], [-.21, -.106], [-.196, -.09], [-.165, -.036], [-.08, -.03]], .036, 0, .006, [[[-.135, -.028], [-.17, -.028], [-.2, -.075], [-.2, -.03]]]), mt); P.add(Geo.box(.039, .02, .11, 0, .004, -.145, 0, .008), mt); P.add(Geo.prof([[-.224, .012], [-.234, .01], [-.24, -.1], [-.226, -.104]], .034, 0, .003), MAT.gPoly); }
+  if (s.st === 'prs') { P.add(Geo.prof([[-.05, .012], [-.23, .02], [-.236, -.1], [-.2, -.108], [-.17, -.05], [-.06, -.032]], .038, 0, .006, [[[-.14, -.03], [-.19, -.03], [-.2, -.075], [-.17, -.045]]]), MAT.gTan); P.add(Geo.box(.032, .014, .1, 0, .026, -.15, 0, .006), MAT.gTan); P.add(Geo.box(.034, .128, .014, 0, -.042, -.247, 0, .005), po); P.add(Geo.cylX(.011, .042, 0, .008, -.215), MAT.gMetal); }
+}
+function handguard(P, hg, f0, f1, railY, ak) {
+  const L = f1 - f0, c = (f0 + f1) / 2, an = hg.tan ? MAT.gTan : MAT.gAnod;
+  if (ak) {
+    const mt = hg.st === 'wood' ? MAT.gWood : MAT.gPoly;
+    if (hg.st === 'quad') { P.add(Geo.box(.036, .034, L, 0, -.012, c, 0, .004), an); P.add(Geo.box(.03, .022, L - .01, 0, .021, c, 0, .005), an); rail(P, an, f0 + .004, f1 - .004, -.03, 0, Math.PI); for (const s of [-1, 1]) rail(P, an, f0 + .004, f1 - .004, -.01, s * .019, -s * Math.PI / 2); rail(P, an, f0 + .01, f1 - .01, .034); return; }
+    P.add(Geo.prof([[f0, .002], [f0, -.03], [f0 + .03, -.036], [f1 - .02, -.034], [f1, -.026], [f1, .002]], .041, 0, .009), mt); P.add(Geo.prof([[f0 + .035, .012], [f0 + .035, .032], [f1 - .008, .031], [f1, .014]], .029, 0, .008), mt);
+    if (hg.st === 'poly') for (const s of [-1, 1]) for (const y of [-.01, -.02]) P.add(Geo.box(.002, .003, L * .7, s * .0205, y, c, 0, .0006), mt); P.add(Geo.box(.026, .03, .008, 0, -.013, f1 + .003), MAT.gMetal); return;
+  }
+  if (hg.st === 'poly') { P.add(Geo.lathe([[.012, 0], [.0275, .003], [.0265, L * .5], [.0235, L - .004], [.012, L]], 0, 0, f0, 24), MAT.gPoly); for (let i = 1; i < 9; i++) P.add(Geo.torus(.0268 - i * .00035, .0014, 0, 0, f0 + L * i / 9), MAT.gPoly); return; }
+  if (hg.st === 'quad') { P.add(Geo.box(.036, .036, L, 0, 0, c, 0, .005), an); P.add(Geo.box(.022, .012, L, 0, .021, c), an); rail(P, an, f0 + .002, f1 - .002, railY - .003); rail(P, an, f0 + .004, f1 - .002, -.0195, 0, Math.PI); for (const s of [-1, 1]) rail(P, an, f0 + .004, f1 - .002, 0, s * .0195, -s * Math.PI / 2); return; }
+  // M-LOK: гранёная труба с пазами
+  const g = new THREE.CylinderGeometry(.0215, .0215, L, 8, 1); g.rotateY(Math.PI / 8); g.rotateX(-Math.PI / 2); g.translate(0, 0, -c); P.add(g.toNonIndexed(), an); P.add(Geo.box(.02, .012, L, 0, .0215, c), an); rail(P, an, f0 + .002, f1 - .002, railY - .003);
+  for (let f = f0 + .03; f < f1 - .02; f += .04) { for (const s of [-1, 1]) P.add(Geo.box(.001, .007, .03, s * .0199, 0, f, 0, .0002), MAT.gInner); P.add(Geo.box(.007, .001, .03, 0, -.0199, f, 0, .0002), MAT.gInner); for (const s of [-1, 1]) { const q = Geo.box(.001, .006, .03, .0199, 0, 0, 0, .0002); q.rotateZ(s > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4); q.translate(0, 0, -f); P.add(q, MAT.gInner); } }
+}
+
+/* Кисть: ось хвата — локальная Y, ладонь на +Z. side=1 правая, -1 левая */
+function buildHand(side, r, trigger) {
+  const P = new Parts(10), m = MAT.glove, grp = new THREE.Group();
+  const y0 = trigger ? .012 : .03; const n = trigger ? 3 : 4;
+  for (let i = 0; i < n; i++) { const arc = 3.5 - i * .12, t = new THREE.TorusGeometry(r + .006, .0092 - i * .0004, 8, 16, arc); t.rotateX(Math.PI / 2); t.rotateY(-.25 + (Math.PI / 2 - 0)); /* начало у ладони */ t.rotateY(-Math.PI / 2 - .55); if (side < 0) mirrorX(t); t.translate(0, y0 - i * .0192, 0); P.add(t, m); }
+  if (trigger) { const c = new THREE.CapsuleGeometry(.0085, .05, 4, 10); c.rotateX(Math.PI / 2); c.translate(side * (r + .003), .034, -.03); P.add(c, m); }
+  const p = new RoundedBoxGeometry(.034, .084, .036, 3, .015); p.translate(side * r * .55, .0, r + .012); P.add(p, m); const p2 = new RoundedBoxGeometry(.026, .078, .046, 3, .012); p2.translate(side * (r + .009), 0, .008); P.add(p2, m);
+  const th = new THREE.CapsuleGeometry(.0105, .042, 4, 10); th.rotateX(Math.PI / 2 - .25); th.translate(-side * (r + .006), .034, .004); P.add(th, m); const kn = new RoundedBoxGeometry(.01, .06, .03, 2, .004); kn.translate(side * (r + .0215), -.004, -.002); P.add(kn, MAT.gPoly);
+  P.build(grp); grp.traverse(o => { if (o.isMesh) o.castShadow = false; }); return grp;
+}
+function mirrorX(g) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, -p.getX(i)); if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } } g.computeVertexNormals(); }
+function buildForearm() { const P = new Parts(9), g = new THREE.LatheGeometry([[.001, -.02], [.027, -.015], [.029, .03], [.036, .035], [.041, .1], [.047, .2], [.052, .34], [.001, .345]].map(p => new THREE.Vector2(...p)), 18); g.rotateX(Math.PI / 2); P.add(g, MAT.sleeve); const c = new THREE.CylinderGeometry(.031, .031, .012, 18); c.rotateX(Math.PI / 2); c.translate(0, 0, .02); P.add(c, MAT.glove); return P.build(); }
