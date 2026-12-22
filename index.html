@@ -6,9 +6,9 @@
 <meta name="claude:search" content="Браузерный 3D тактический шутер от первого лица в духе Таркова и Arma Reforger. Игрок собирает оружие из модулей, настраивает прицел и сетку, выходит в рейд против ботов или на стрельбище. Тёмный интерфейс мастерской с вращающейся моделью оружия.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=3">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css?v=4">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -45,17 +45,17 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '3';
+const VER = location.hostname === 'localhost' ? Date.now() : '4';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
-  window.mergeGeometries = (await import('three/addons/utils/BufferGeometryUtils.js')).mergeGeometries;
-  window.RoundedBoxGeometry = (await import('three/addons/geometries/RoundedBoxGeometry.js')).RoundedBoxGeometry;
+  window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
+  window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
   for (const f of ['data', 'textures', 'guns', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'ui', 'net', 'loot', 'main'])
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER; s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); });
   msg('Подготовка материалов…'); await new Promise(r => setTimeout(r, 30)); await window.bootGame();
-} catch (e) { console.error(e); msg('Не удалось запустить: ' + e.message + '. Нужны интернет (библиотека three.js) и WebGL 2.'); }
+} catch (e) { console.error(e); msg('Не удалось запустить: ' + e.message + '. Обновите страницу (Ctrl+F5). Нужен браузер с WebGL 2.'); }
 </script>
 </body>
 </html>

@@ -57,4 +57,4 @@ function bindInput() {
   document.addEventListener('keyup', e => { G.key[e.code] = false; }); addEventListener('blur', () => { G.key = {}; G.fire = G.aim = false; if (G.on && !G.over && !G.manual && !G.nolock) G.pause(); });
 }
 
-window.bootGame = async () => { Object.assign(G.cfg, STORE.get('cfg', {})); SND.vol = G.cfg.vol; GFX.init(G.cfg.q); buildMaterials(G.cfg.q); buildSprites(); try { await document.fonts.load('700 16px "Sofia Sans Extra Condensed"', 'Ая'); } catch { } G.ui = new UI(G); Net.init(); Loot.init(); bindInput(); $('menu').hidden = false; Armory.init(G); $('load').hidden = true; requestAnimationFrame(t => G.frame(t)); };
+window.bootGame = async () => { Object.assign(G.cfg, STORE.get('cfg', {})); SND.vol = G.cfg.vol; GFX.init(G.cfg.q); buildMaterials(G.cfg.q); buildSprites(); try { await Promise.race([document.fonts.load('700 16px "Sofia Sans Extra Condensed"', 'Ая'), new Promise(r => setTimeout(r, 2500))]); } catch { } G.ui = new UI(G); Net.init(); Loot.init(); bindInput(); $('menu').hidden = false; Armory.init(G); $('load').hidden = true; requestAnimationFrame(t => G.frame(t)); };

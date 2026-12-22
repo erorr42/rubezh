@@ -1,7 +1,7 @@
 'use strict';
 /* Совместный рейд. Браузеры соединяются напрямую (WebRTC, PeerJS). Хост считает ботов и время,
    каждый игрок сам отвечает за своё движение и здоровье, попадания засчитывает стрелявший. */
-const NET_V = 1, NET_MAX = 4, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NET_V = 1, NET_MAX = 4, NET_ICE = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 OUTFITS.mate = [{ j: 0x6b6a4e, p: 0x5d5c46, v: 0x3c4a34, h: 'helm', hc: 0x55573f, vest: 'plate', pack: 1 }, { j: 0x4d5a6a, p: 0x3f4650, v: 0x2b3440, h: 'helm', hc: 0x33404f, vest: 'plate', pack: 1 }, { j: 0x7a6a50, p: 0x6a5c46, v: 0x5a4630, h: 'helm', hc: 0x6e5a3c, vest: 'plate', pack: 1 }, { j: 0x4a4e48, p: 0x34372f, v: 0x5a2f28, h: 'helm', hc: 0x3a3d38, vest: 'plate', pack: 1 }];
 const num = (v, a = -1e4, b = 1e4) => { v = +v; return v >= a && v <= b ? v : clamp(v || 0, a, b); }, vec = a => V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v, k = 1000) => [Math.round(v.x * k) / k, Math.round(v.y * k) / k, Math.round(v.z * k) / k];
 const packBuild = b => ({ w: b.w, m: b.mods, s: b.opt?.shift || 0, r: b.opt?.riser || 0 });
@@ -39,10 +39,10 @@ const Net = {
   me() { return { name: this.name(), b: [packBuild(Armory.builds[Armory.prim]), packBuild(Armory.builds.glock)] }; },
 
   /* ---- комната ---- */
-  async lib() { if (window.Peer) return; await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('нет связи с сервером комнат')); document.head.append(s); }); },
+  async lib() { if (window.Peer) return; await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'lib/peerjs.min.js'; s.onload = ok; s.onerror = () => no(new Error('не загрузился lib/peerjs.min.js, обновите страницу')); document.head.append(s); }); },
   say(t, bad) { this.st = t; $('nst').textContent = t; $('nst').className = bad ? 'dn' : ''; },
   async create() {
-    this.close(); this.say('Создаём комнату…'); const T = this.tok = {}; try { await this.lib(); } catch (e) { return this.say('Не получилось: ' + e.message, 1); } if (this.tok !== T) return; const code = [...crypto.getRandomValues(new Uint8Array(5))].map(v => NET_ABC[v % NET_ABC.length]).join(''), p = this.peer = new Peer('rubezh-' + code);
+    this.close(); this.say('Создаём комнату…'); const T = this.tok = {}; try { await this.lib(); } catch (e) { return this.say('Не получилось: ' + e.message, 1); } if (this.tok !== T) return; const code = [...crypto.getRandomValues(new Uint8Array(5))].map(v => NET_ABC[v % NET_ABC.length]).join(''), p = this.peer = new Peer('rubezh-' + code, NET_ICE);
     p.on('open', () => { if (this.peer !== p || this.code) return; this.code = code; this.host = true; this.id = 0; this.say('Комната открыта. Отправьте другу ссылку.'); this.lobby(); }); p.on('connection', c => this.accept(c)); p.on('disconnected', () => { if (this.peer === p && !p.destroyed) setTimeout(() => { try { if (this.peer === p) p.reconnect(); } catch { } }, 2000); }); p.on('error', e => { if (this.peer !== p) return; if (e.type === 'unavailable-id') return this.create(); if (!this.code) { this.close(); this.say('Не удалось создать комнату: нет связи с сервером комнат.', 1); } });
   },
   accept(c) {
@@ -52,7 +52,7 @@ const Net = {
   gone(m) { this.conns.delete(m.id); const a = this.live && this.by('p' + m.id); if (a && !(a.dead && !a.pend)) { a.leave(); G.ui.toast(m.name + ' отключился'); this.all({ t: 'o', id: a.nid }); } try { m.c.close(); } catch { } this.say(m.name + ' вышел из комнаты.'); this.lobby(); },
   async join(code) {
     code = code.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) return this.say('Код комнаты: 5 букв и цифр.', 1); this.close(); this.say('Подключаемся…'); const T = this.tok = {}; try { await this.lib(); } catch (e) { return this.say('Не получилось: ' + e.message, 1); } if (this.tok !== T) return;
-    const p = this.peer = new Peer(); const fail = t => { if (this.peer !== p) return; this.lost(t); }; const tm = setTimeout(() => { if (!this.code) fail('Не удалось соединиться. Возможно, прямое соединение блокирует сеть или VPN: отключите VPN или попробуйте другую сеть.'); }, 20000);
+    const p = this.peer = new Peer(NET_ICE); const fail = t => { if (this.peer !== p) return; this.lost(t); }; const tm = setTimeout(() => { if (!this.code) fail('Не удалось соединиться. Возможно, прямое соединение блокирует сеть или VPN: отключите VPN или попробуйте другую сеть.'); }, 20000);
     p.on('open', () => { if (this.peer !== p || this.hc) return; const c = this.hc = p.connect('rubezh-' + code, { reliable: true, serialization: 'json' }); c.on('open', () => c.send({ t: 'hi', v: NET_V, me: this.me() })); c.on('data', d => { if (this.peer !== p || !d) return; this.hl = performance.now(); if (d.t === 'ok') { clearTimeout(tm); this.code = code; this.host = false; this.id = d.id | 0; this.say('Вы в комнате. Рейд начнёт хост.'); this.lobby(); } else if (d.t === 'no') { clearTimeout(tm); fail(String(d.m).slice(0, 200)); } else try { this.fromHost(d); } catch (e) { console.warn('net', e); } }); c.on('close', () => { clearTimeout(tm); fail('Связь с хостом потеряна.'); }); });
     p.on('error', e => { if (e.type === 'peer-unavailable') { clearTimeout(tm); fail('Комната не найдена. Проверьте код: комната живёт, пока у хоста открыта игра.'); } else if (!this.code) { clearTimeout(tm); fail('Нет связи с сервером комнат.'); } });
   },
