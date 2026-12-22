@@ -26,3 +26,8 @@ button{font-size:20px;font-weight:700;color:var(--ink);background:none;border:0;
 .hot{background:var(--hot);color:#fff}.hot:hover{background:#f2683c}#net input{width:100%;background:#15170f;color:var(--ink);border:1px solid var(--ln);padding:10px;font:18px "Sofia Sans";border-radius:3px;grid-column:1/3;user-select:text}#net p{color:var(--dim)}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:32px;margin:14px 0 18px}.two p{margin-bottom:14px}#nc{text-transform:uppercase}#ncode{font-size:72px;line-height:1.1;user-select:text}#net .row #nurl{flex:1;min-width:220px;font-size:15px}#nl{list-style:none;padding:0;margin:0 0 16px;font-size:20px}#nl small{color:var(--dim)}#net #nst{color:var(--ink);min-height:24px}#net #nst.dn{color:#f08a68}#net .row{margin:12px 0}
 @media(max-width:1100px){#side{width:280px}#info{width:200px;bottom:178px}#info p{display:none}#stats{gap:3px;margin-bottom:8px}#stats div{font-size:14px}#chips button{width:122px;font-size:16px}#rec{display:none}}
 @media(max-width:700px){dl{grid-template-columns:auto 1fr}#menu footer{overflow-x:auto}#info #stats{display:none}}
+#cdn{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;text-shadow:0 1px 8px #000}
+#cdn b{display:block;font:800 84px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+#cdn span{font-size:18px}
+#nmode{margin:14px 0 6px}
+#nmode[hidden]{display:none}

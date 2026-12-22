@@ -104,3 +104,19 @@ function buildRange(W) {
   W.dummies = [[6, -15, 0], [9, -25, 1], [6, -50, 2], [10, -75, 1], [6, -100, 2], [10, -150, 0], [6, -200, 2], [10, -300, 1], [6, -400, 0]]; W.spawns = [[-2, 3.2]]; W.exits = []; W.posts = []; W.doc = [];
   jersey(W, 16, -30, 1.5); car(W, 18, -60, .5, 0, 1); container(W, 19, -110, .2, 0x2f5a78); for (let i = 0; i < 4; i++) crate(W, 14 + (i % 2) * 1.3, -20, 0, 1.2, (i >> 1) * 1.2);
 }
+
+/* Дворик для дуэли, 52 на 38 м. Всё ставится парами с поворотом на 180°, стороны равны. */
+function buildDuel(W) {
+  const two = f => { f(1, 0); f(-1, Math.PI); };
+  fence(W, -26, -19, 26, -19); fence(W, 26, -19, 26, 19); fence(W, 26, 19, -26, 19); fence(W, -26, 19, -26, -19);
+  // дом в центре: два входа, окна на все стороны
+  { const s = new Site(W, 0, 0, 0), col = 0xd6cabd, H = 2.9; s.box('concrete', 0, -.6, 0, 9.3, .75, 7.3); s.wall('brick', 'x', -3.5, -4.5, 4.5, .15, H, .3, [door(-2.6), win(1.9, 1.6)], { col }); s.wall('brick', 'x', 3.5, -4.5, 4.5, .15, H, .3, [win(-1.9, 1.6), door(2.6)], { col }); s.wall('brick', 'z', -4.5, -3.35, 3.35, .15, H, .3, [win(1.3)], { col }); s.wall('brick', 'z', 4.5, -3.35, 3.35, .15, H, .3, [win(-1.3)], { col }); s.wall('plaster', 'z', 0, -3.35, 3.35, .15, H, .12, [door(0, 1.3)], { col: 0xd9d2bc }); s.box('concrete', 0, .15 + H, 0, 9.4, .2, 7.4); for (const q of [-1, 1]) { s.box('brick', 0, 3.25, q * 3.5, 9.2, .5, .24, { col }); s.box('brick', q * 4.5, 3.25, 0, .24, .5, 6.76, { col }); } }
+  const C = [0x8a3b2a, 0x2f5a78, 0x3f6b4a, 0xa07a30];
+  two((k, r) => {
+    const c = k > 0 ? 0 : 1; container(W, -24.2 * k, 0, r, C[c]); container(W, -12 * k, -8.5 * k, r, C[c + 2]); container(W, 10 * k, -12.6 * k, Math.PI / 2 + r, C[1 - c], 0, true); container(W, -3 * k, -15.6 * k, Math.PI / 2 + r, C[c]);
+    car(W, -15.5 * k, 5.5 * k, .7 + r, k > 0 ? 0x7a2f28 : 0x3f5a6a); jersey(W, -9.5 * k, 1.2 * k, .15 + r); jersey(W, -18.5 * k, -3 * k, 1.4 + r); sandbags(W, -6.5 * k, 8 * k, r, 5); sandbags(W, 18.5 * k, -13 * k, 1.57 + r, 5); sandbags(W, -19 * k, -13.5 * k, 1.2 + r, 5);
+    crate(W, .8 * k, -8 * k, .2 + r, 1.3); crate(W, 2.2 * k, -8.2 * k, r, 1.3); crate(W, 1.5 * k, -8.1 * k, .4 + r, 1.1, 1.3); crate(W, -21 * k, 7.8 * k, .5 + r, 1.2); crate(W, 3.7 * k, -2.6 * k, r, .9, .15); barrel(W, -8 * k, -5.5 * k, 0x5a6b40); barrel(W, -7.4 * k, -5.9 * k, 0x8a3a28); barrel(W, 20.5 * k, -7 * k); rock(W, -16 * k, 13 * k, 1.3); rock(W, 15.5 * k, -1.5 * k, 1);
+  });
+  /* первые двое — в противоположных углах */
+  W.spawns = [[-24.3, 15], [24.3, -15], [-24.3, -15.5], [24.3, 15.5]]; W.exits = []; W.posts = []; W.doc = [];
+}

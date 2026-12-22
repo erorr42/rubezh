@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -29,30 +29,30 @@
   <div id="raid"></div>
   <div id="body"><svg viewBox="0 0 60 120" width="76" height="152"><g id="bp"><path data-p="head" d="M23 3h14v15H23z"/><path data-p="thorax" d="M17 21h26v23H17z"/><path data-p="stomach" d="M19 46h22v16H19z"/><path data-p="larm" d="M7 22h8v36H7z"/><path data-p="rarm" d="M45 22h8v36h-8z"/><path data-p="lleg" d="M19 64h10v50H19z"/><path data-p="rleg" d="M31 64h10v50H31z"/></g></svg><div><b id="hpv"></b><div id="fxs"></div><i class="bar"><u id="b1"></u></i><i class="bar"><u id="b2"></u></i><span id="stn"></span></div></div>
   <div id="wp"><div id="pk"></div><b id="am"></b><span id="wm"></span></div>
-  <div id="sq"></div><div id="toast"></div><div id="act"><span></span><i class="bar"><u></u></i></div><div id="feed"></div>
+  <div id="sq"></div><div id="cdn" role="status"></div><div id="toast"></div><div id="act"><span></span><i class="bar"><u></u></i></div><div id="feed"></div>
 </div>
 
 <div id="loot" class="ov" hidden><div class="card"><div class="two"><section><h2 id="lh"></h2><div id="ll" class="ls"></div></section><section><h2>Рюкзак</h2><div id="lb" class="ls"></div><p id="lw"></p></section></div><p id="lnote" role="status"></p><div class="row"><button id="lall" class="hot">Забрать всё (пробел)</button><button id="lcl" class="q">Закрыть (F)</button></div></div></div>
 
-<div id="net" class="ov" hidden><div class="card"><h2>Рейд с друзьями</h2>
+<div id="net" class="ov" hidden><div class="card"><h2>Игра с друзьями</h2>
   <div id="noff"><label>Ваше имя<input id="nn" type="text" maxlength="16" placeholder="Боец" autocomplete="off"></label>
-    <div class="two"><section><h3>Новая комната</h3><p>Вы ведёте рейд, друзья заходят по ссылке. До 4 игроков.</p><button id="nnew" class="hot">Создать комнату</button></section>
+    <div class="two"><section><h3>Новая комната</h3><p>Рейд вместе или дуэль. Друзья заходят по ссылке. До 4 игроков.</p><button id="nnew" class="hot">Создать комнату</button></section>
     <section><h3>Войти к другу</h3><label>Код комнаты<input id="nc" type="text" maxlength="5" placeholder="K7QXM" autocomplete="off" spellcheck="false"></label><button id="njoin" class="hot">Войти</button></section></div></div>
-  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><p>Оружие каждый настраивает у себя в мастерской. Огонь по своим включён.</p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
+  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
   <p id="nst" role="status"></p><div class="row"><button id="ncl" class="q">Закрыть</button></div></div></div>
 
 <div id="pause" class="ov" hidden><div class="card"><h2 id="pt">Пауза</h2><div id="set"></div><div class="row"><button id="res">Продолжить</button><button id="quit" class="q">Выйти в мастерскую</button></div><h3>Управление</h3><dl id="keys"></dl></div></div>
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '4';
+const VER = location.hostname === 'localhost' ? Date.now() : '5';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
-  for (const f of ['data', 'textures', 'guns', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'ui', 'net', 'loot', 'main'])
+  for (const f of ['data', 'textures', 'guns', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'ui', 'net', 'duel', 'loot', 'main'])
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER; s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); });
   msg('Подготовка материалов…'); await new Promise(r => setTimeout(r, 30)); await window.bootGame();
 } catch (e) { console.error(e); msg('Не удалось запустить: ' + e.message + '. Обновите страницу (Ctrl+F5). Нужен браузер с WebGL 2.'); }

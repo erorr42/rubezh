@@ -25,6 +25,7 @@ class Player {
   }
   get gun() { return this.guns[this.cur]; }
   equip(i, now) { if (this.use) this.use = null; const old = this.gun; if (old && old.m.root.parent) this.root.remove(old.m.root); if (old?.lz) this.G.W.scene.remove(old.lz); this.cur = i; const g = this.gun; this.root.add(g.m.root); if (g.lz) this.G.W.scene.add(g.lz); this.swp = now ? 0 : 1; this.rl = null; this.G.ui?.weapon(); }
+  remove() { const S = this.G.W.scene; for (const g of this.guns) { if (g.lz) S.remove(g.lz); g.dispose(); } this.cam.remove(this.root); S.remove(this.torch, this.torch.target); this.torch.dispose(); }
   toLocal(k, l) { return this.G.key[k]; }
   suppress(k) { this.supp = Math.min(1, this.supp + k * .4); this.shake = Math.max(this.shake, k * .12); }
   onHit(info, d, G) { this.shake = Math.max(this.shake, .5); this.camR.p.v += rnd(-1.2, 1.2) + .7; this.camR.y.v += rnd(-1.2, 1.2); this.rec.p.v += rnd(-2, 2); SND.hurt(null, .8); G.ui.hurt(info, d, this); this.lastHit = info; if (this.hp.dead && !this.dead) { this.dead = true; G.playerDead(info); } }
