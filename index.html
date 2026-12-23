@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -15,7 +15,7 @@
 <div id="load"><h1>Рубеж</h1><p id="loadt">Загрузка движка…</p></div>
 
 <main id="menu" hidden>
-  <header><h1>Рубеж</h1><nav id="wl"></nav><button id="bnet" class="q">Играть с другом</button><button id="bset" class="q">Настройки</button></header>
+  <header><h1>Рубеж</h1><nav id="wl"></nav><button id="bnet" class="q">Играть с другом</button><button id="bcr" class="q">Авторы</button><button id="bset" class="q">Настройки</button></header>
   <svg id="ln"></svg><div id="chips"></div>
   <section id="info"><h2 id="wn"></h2><p id="ws"></p><div id="stats"></div><button id="breset" class="q">Сбросить сборку</button></section>
   <aside id="side"><h3 id="sh"></h3><div id="sl"></div></aside>
@@ -41,18 +41,24 @@
   <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
   <p id="nst" role="status"></p><div class="row"><button id="ncl" class="q">Закрыть</button></div></div></div>
 
+<div id="cred" class="ov" hidden><div class="card"><h2>Авторы</h2>
+  <p>Модели ниже взяты со Sketchfab по лицензии <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" target="_blank" rel="noopener">CC BY 4.0</a>. Для игры они упрощены, текстуры уменьшены, часть деталей убрана или перекрашена. Анимации сделаны для этой игры.</p>
+  <ul id="crl"></ul>
+  <p>Бойцы, автоматы, мебель, камни, деревья, поверхности и звуки взяты из открытых наборов CC0. Полный список лежит в <a href="https://github.com/erorr42/rubezh/blob/main/assets/README.md" target="_blank" rel="noopener">описании файлов</a>.</p>
+  <div class="row"><button id="crx" class="q">Закрыть</button></div></div></div>
+
 <div id="pause" class="ov" hidden><div class="card"><h2 id="pt">Пауза</h2><div id="set"></div><div class="row"><button id="res">Продолжить</button><button id="quit" class="q">Выйти в мастерскую</button></div><h3>Управление</h3><dl id="keys"></dl></div></div>
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '8';
+const VER = location.hostname === 'localhost' ? Date.now() : '9';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
-  for (const f of ['assets', 'data', 'textures', 'guns', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'ui', 'net', 'duel', 'loot', 'main'])
+  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'knife', 'ui', 'net', 'duel', 'loot', 'credits', 'main'])
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER; s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); });
   SND.load(VER);
   await loadAssets(VER, k => msg('Загрузка моделей… ' + Math.round(k * 100) + '%'));

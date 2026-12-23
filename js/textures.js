@@ -70,9 +70,10 @@ function buildMaterials(q) {
     glove: std(T.fabric, { color: 0x2f3129, roughness: .9 }), sleeve: std(T.fabric, { color: 0x575a45, roughness: .95 }),
     laser: new THREE.MeshBasicMaterial({ color: 0xff2010 }),
   });
-  if (ASSETS.ok) { MAT.tArm = new THREE.MeshStandardMaterial({ map: ASSETS.tex.arm_c, normalMap: ASSETS.tex.arm_n, roughness: .92 }); MAT.glove.color.set(0x43443a); }
+  if (ASSETS.ok) { MAT.glove.color.set(0x43443a); }
   if (ASSETS.ok) { MAT.fir = std(photo('bark')); MAT.trunk = std(photo('bark2')); }
   if (ASSETS.ok) for (const [k, n] of [['tM4', 'm4'], ['tAK', 'ak'], ['tNade', 'nade']]) MAT[k] = new THREE.MeshStandardMaterial({ map: ASSETS.tex[n + '_c'], normalMap: ASSETS.tex[n + '_n'], roughnessMap: ASSETS.tex[n + '_r'], metalnessMap: ASSETS.tex[n + '_r'], roughness: 1, metalness: .65 });
+  if (ASSETS.ok) { texMats(TEXM); for (const [k, o, c] of [['tPeqB', 'tPeq', 0x4a4a4a], ['tNfT', 'tNf', 0xd8b98c], ['tRk3T', 'tRk3', 0xffe2b4]]) { MAT[k] = MAT[o].clone(); MAT[k].name = k; MAT[k].color.set(c); if (k !== 'tPeqB') MAT[k].color.multiplyScalar(2.2); } for (const k of ['tNf', 'tAcog', 'tPso', 'tMz', 'tPeq', 'tEo', 'tLamp']) MAT[k].metalness = .7; MAT.tSup.roughness = MAT.tSupk.roughness = .55; MAT.tSup.metalness = MAT.tSupk.metalness = .35; }
   for (const k in MAT) { MAT[k].name = k; if (/^g[A-Z]/.test(k)) MAT[k].normalScale?.setScalar(.3); if (MAT[k].isMeshStandardMaterial && k !== 'glass') MAT[k].envMapIntensity = /^t[A-Z]/.test(k) ? 1.15 : 1.7; }
 }
 

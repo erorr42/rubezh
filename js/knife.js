@@ -1,0 +1,102 @@
+'use strict';
+/* Ножи: модели с шарнирами, хват, анимации и удары. Анимации свои, движения заданы ключами в KANIM.
+   Нож в своей системе: рукоять в нуле, клинок вдоль -Z, лезвие вниз (-Y), плоскость клинка перпендикулярна X. */
+const KNIVES = {
+  kar: { n: 'Керамбит', sub: 'обратный хват, палец в кольце', rev: 1, ring: [0, -.018, .053], light: 40, heavy: 78, pen: 46, sp: 1.08 },
+  tal: { n: 'Коготь', sub: 'обратный хват, палец в кольце', rev: 1, ring: [0, -.024, .062], light: 42, heavy: 80, pen: 46, sp: 1.02 },
+  sti: { n: 'Стилет', sub: 'итальянский выкидной', light: 36, heavy: 84, pen: 54, sp: 1.05 },
+  bal: { n: 'Бабочка', sub: 'балисонг', light: 38, heavy: 74, pen: 46, sp: 1.15 },
+  m9: { n: 'M9', sub: 'штык-нож', light: 44, heavy: 86, pen: 50, sp: .92 },
+};
+const KAM = (id, heavy, back) => { const k = KNIVES[id] || KNIVES.m9; return { id: heavy ? 'heavy' : 'light', n: k.n, dmg: (heavy ? k.heavy : k.light) * (back ? 1.7 : 1), pen: back ? 60 : heavy ? k.pen : k.pen * .75, ad: .2, k: 0, v: 1 }; };
+const STI_OPEN = 2.2096, BP1 = [0, -.0062, -.0785], BP2 = [0, .0062, -.0785];
+
+function buildKnife(id) {
+  const root = new THREE.Group(), A = ASSETS, me = n => { const g = A.geo[n], m = new THREE.Mesh(g, MAT[g.userData.mat]); m.castShadow = m.receiveShadow = true; return m; }, k = { root, id, set() { } };
+  if (!A.ok) { const P = new Parts(), s = new THREE.Shape(); s.moveTo(.06, -.012); s.lineTo(.18, -.01); s.lineTo(.215, .006); s.lineTo(.06, .012); const b = new THREE.ExtrudeGeometry(s, { depth: .003, bevelEnabled: false }); b.translate(0, 0, -.0015); b.rotateY(Math.PI / 2); P.add(b, MAT.gSteel); P.add(Geo.box(.018, .026, .12, 0, 0, 0, 0, .006), MAT.gPoly); P.build(root); return k; }
+  const hinge = (p, ...ms) => { const g = new THREE.Group(); g.position.set(...p); for (const m of ms) { m.position.x -= p[0]; m.position.y -= p[1]; m.position.z -= p[2]; g.add(m); } return g; };
+  if (id === 'sti') { const b = hinge([0, 0, -.0568], me('sti_b')); root.add(me('sti_h'), b); k.set = a => { b.rotation.x = STI_OPEN - a * 3.02; }; k.set(0); }
+  else if (id === 'bal') { const h2 = hinge(BP2, me('bal_2')), b = hinge(BP1, me('bal_b'), h2); root.add(me('bal_1'), b); k.set = (a, c = -a) => { b.rotation.x = -a * Math.PI; h2.rotation.x = -c * Math.PI; }; k.set(0); }
+  else root.add(me(id));
+  return k;
+}
+
+/* ---- позы и ключи ---- */
+const HPK = {
+  grip: { i: [1.02, 1.3, .7], m: [1.1, 1.32, .72], r: [1.16, 1.34, .74], p: [1.2, 1.36, .76], t: [.55, .3, 0, .35, .45] },
+  ring: { i: [1.12, .95, .6], m: [1.12, 1.3, .7], r: [1.16, 1.34, .74], p: [1.2, 1.36, .76], t: [.55, .3, 0, .35, .5] },
+  spin: { i: [1.3, .28, .2], m: [.5, .7, .4], r: [.55, .8, .45], p: [.6, .9, .5], t: [-.35, -.1, 0, .15, .1] },
+  loose: { i: [.62, .75, .45], m: [.62, .72, .4], r: [.7, .8, .4], p: [.78, .9, .5], t: [.1, .05, 0, .2, .2] },
+};
+const kf = (t, ...k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const a = k[i - 1], b = k[i], u = (t - a[0]) / (b[0] - a[0]), m = b[2]; return a[1] + (b[1] - a[1]) * (m === 1 ? u : m === 2 ? 1 - (1 - u) * (1 - u) : m === 3 ? u * u : ease(u)); } return k[k.length - 1][1]; };
+const TAU = Math.PI * 2;
+/* o: x y z, rx ry rz — сдвиг и поворот кисти; sp — оборот ножа вокруг кольца или рукояти; a, c — шарниры; op — раскрытие пальцев; kx ky kz — нож отдельно от кисти */
+const rise = (t, o, d = .3) => { o.y += kf(t, [0, -.3], [d, 0, 2]); o.z += kf(t, [0, .1], [d, 0, 2]); o.rx += kf(t, [0, -.9], [d, 0, 2]); };
+const KANIM = {
+  kar: {
+    draw: { d: .95, ev: [[.08, 'spin'], [.3, 'spin']], f(t, o) { rise(t, o, .26); o.sp = kf(t, [.06, -TAU * 2], [.72, 0, 2]); o.op = kf(t, [0, 1], [.6, 1], [.8, 0]); o.rz += kf(t, [0, .5], [.75, 0]); o.x -= kf(t, [.1, 0], [.35, .035], [.8, 0]); } },
+    insp: { d: 3.7, ev: [[.62, 'spin'], [.95, 'spin'], [2.72, 'spin']], f(t, o) { o.x -= kf(t, [0, 0], [.45, .075], [3.2, .075], [3.7, 0]); o.y += kf(t, [0, 0], [.45, .045], [3.2, .045], [3.7, 0]); o.z += kf(t, [0, 0], [.45, .03], [3.2, .03], [3.7, 0]); o.sp = kf(t, [.55, 0], [1.3, -TAU * 3, 2], [2.62, -TAU * 3], [3.15, -TAU * 4, 2]); o.op = kf(t, [.38, 0], [.55, 1], [1.2, 1], [1.4, 0], [2.42, 0], [2.6, 1], [3.05, 1], [3.25, 0]); o.ry += kf(t, [1.35, 0], [1.75, .95], [2.05, .95], [2.5, 0]); o.rz += kf(t, [.2, 0], [.6, .3], [1.35, .2], [1.75, -.5], [2.05, -.5], [2.5, .3], [3.2, .3], [3.7, 0]); o.rx += kf(t, [1.35, 0], [1.75, .35], [2.1, .25], [2.5, 0]); } },
+    l1: { d: .46, hit: .13, f(t, o) { o.x += kf(t, [0, 0], [.07, .07], [.2, -.3, 2], [.46, 0]); o.y += kf(t, [0, 0], [.07, .06], [.2, .02], [.46, 0]); o.z -= kf(t, [0, 0], [.15, .17], [.46, 0]); o.ry += kf(t, [0, 0], [.07, -.5], [.22, 1.15, 2], [.46, 0]); o.rz += kf(t, [0, 0], [.16, .6], [.46, 0]); } },
+    l2: { d: .48, hit: .15, f(t, o) { o.x += kf(t, [0, 0], [.09, -.24], [.23, .1, 2], [.48, 0]); o.y += kf(t, [0, 0], [.09, .1], [.24, -.03], [.48, 0]); o.z -= kf(t, [0, 0], [.17, .16], [.48, 0]); o.ry += kf(t, [0, 0], [.09, 1.1], [.25, -.55, 2], [.48, 0]); o.rx += kf(t, [0, 0], [.12, .4], [.26, -.35], [.48, 0]); } },
+    h: { d: .95, hit: .27, f(t, o) { o.y += kf(t, [0, 0], [.17, .17], [.32, -.09, 3], [.45, -.1], [.95, 0]); o.x -= kf(t, [0, 0], [.17, .02], [.32, .13], [.95, 0]); o.z -= kf(t, [0, 0], [.17, -.04], [.31, .22], [.45, .2], [.95, 0]); o.rx += kf(t, [0, 0], [.17, .75], [.33, -.7, 3], [.5, -.7], [.95, 0]); } },
+  },
+  m9: {
+    draw: { d: .8, ev: [[.05, 'draw']], f(t, o) { rise(t, o, .3); o.ry += kf(t, [0, -.9], [.4, .12], [.7, 0]); o.rz += kf(t, [0, .8], [.45, -.1], [.75, 0]); } },
+    insp: { d: 3.6, ev: [[.62, 'spin'], [1.3, 'catch']], f(t, o) { o.x -= kf(t, [0, 0], [.45, .09], [3.1, .09], [3.6, 0]); o.y += kf(t, [0, 0], [.45, .035], [.62, .01], [.8, .05], [1.3, .03], [3.1, .04], [3.6, 0]); o.op = kf(t, [.5, 0], [.68, 1], [1.18, 1], [1.34, 0]); o.sp = kf(t, [.62, 0], [1.28, -TAU, 1]); o.ky = kf(t, [.62, 0], [.95, .16, 2], [1.28, 0, 3]); o.kx = kf(t, [.62, 0], [.95, -.02], [1.28, 0]); o.tw = kf(t, [1.4, 0], [1.9, -.95], [2.3, -.85], [2.75, .75], [3.1, .65], [3.6, 0]); o.rz += kf(t, [0, 0], [.45, .15], [1.9, -.25], [2.3, -.25], [2.75, .35], [3.6, 0]); o.rx += kf(t, [1.4, 0], [1.85, .12], [2.8, -.1], [3.6, 0]); } },
+    l1: { d: .48, hit: .14, f(t, o) { o.x += kf(t, [0, 0], [.08, .08], [.21, -.28, 2], [.48, 0]); o.y += kf(t, [0, 0], [.08, .07], [.21, -.03], [.48, 0]); o.z -= kf(t, [0, 0], [.16, .15], [.48, 0]); o.ry += kf(t, [0, 0], [.08, -.55], [.23, 1.0, 2], [.48, 0]); o.rx += kf(t, [0, 0], [.14, -.55], [.48, 0]); o.rz += kf(t, [0, 0], [.08, -.2], [.22, .75], [.48, 0]); } },
+    l2: { d: .5, hit: .16, f(t, o) { o.x += kf(t, [0, 0], [.1, -.24], [.24, .11, 2], [.5, 0]); o.y += kf(t, [0, 0], [.1, .03], [.24, .05], [.5, 0]); o.z -= kf(t, [0, 0], [.18, .15], [.5, 0]); o.ry += kf(t, [0, 0], [.1, .95], [.26, -.65, 2], [.5, 0]); o.rx += kf(t, [0, 0], [.16, -.6], [.5, 0]); o.rz += kf(t, [0, 0], [.1, .9], [.26, -.5], [.5, 0]); } },
+    h: { d: .98, hit: .26, f(t, o) { o.z -= kf(t, [0, 0], [.16, -.1], [.28, .3, 3], [.42, .28], [.98, 0]); o.x -= kf(t, [0, 0], [.16, -.03], [.28, .1], [.42, .1], [.98, 0]); o.y += kf(t, [0, 0], [.16, -.02], [.28, .06], [.98, 0]); o.rx += kf(t, [0, 0], [.18, -.7], [.45, -.8], [.98, 0]); o.ry += kf(t, [0, 0], [.2, .28], [.45, .28], [.98, 0]); } },
+  },
+};
+KANIM.tal = { ...KANIM.kar,
+  draw: { d: 1.0, ev: [[.06, 'draw'], [.32, 'spin']], f(t, o) { rise(t, o, .28); o.sp = kf(t, [.18, TAU], [.76, 0, 2]); o.op = kf(t, [0, .4], [.2, 1], [.66, 1], [.86, 0]); o.ry += kf(t, [0, .7], [.5, -.1], [.9, 0]); } },
+  insp: { d: 3.9, ev: [[.5, 'spin'], [2.5, 'spin'], [2.8, 'spin']], f(t, o) { o.x -= kf(t, [0, 0], [.45, .08], [3.4, .08], [3.9, 0]); o.y += kf(t, [0, 0], [.45, .05], [3.4, .05], [3.9, 0]); o.sp = kf(t, [.45, 0], [.95, TAU, 2], [2.4, TAU], [3.2, TAU * 3, 2]); o.op = kf(t, [.3, 0], [.45, 1], [.9, 1], [1.1, 0], [2.2, 0], [2.38, 1], [3.1, 1], [3.35, 0]); o.ry += kf(t, [1.0, 0], [1.45, .35], [1.85, .95], [2.3, 0]); o.rz += kf(t, [.1, 0], [.5, .35], [1.1, .25], [1.45, .5], [1.85, -.4], [2.3, .3], [3.4, .3], [3.9, 0]); } } };
+KANIM.sti = { ...KANIM.m9,
+  draw: { d: .85, ev: [[.33, 'snap']], f(t, o) { rise(t, o, .28); o.a = kf(t, [.33, 1], [.41, -.02, 3], [.47, 0]); o.rx += kf(t, [.33, 0], [.42, -.16, 2], [.62, 0]); o.ry += kf(t, [0, .5], [.34, .4], [.7, 0]); o.rz += kf(t, [0, .3], [.34, .25], [.7, 0]); o.th = kf(t, [.2, 0], [.32, 1], [.42, 0]); } },
+  insp: { d: 3.9, ev: [[.85, 'fold'], [1.75, 'snap']], f(t, o) { o.x -= kf(t, [0, 0], [.45, .09], [3.4, .09], [3.9, 0]); o.y += kf(t, [0, 0], [.45, .045], [3.4, .045], [3.9, 0]); o.a = kf(t, [.55, 0], [.9, 1, 3], [1.75, 1], [1.83, -.02, 3], [1.9, 0]); o.rx += kf(t, [.45, 0], [.62, .3], [.92, -.15], [1.75, 0], [1.84, -.18, 2], [2.1, 0]); o.tw = kf(t, [.9, 0], [1.3, -.7], [1.7, -.3], [2.1, -.2], [2.55, -1], [2.85, -.9], [3.25, .6], [3.45, .5], [3.85, 0]); o.rz += kf(t, [0, 0], [.45, .15], [2.1, .1], [2.55, -.25], [2.85, -.2], [3.25, .3], [3.85, 0]); o.th = kf(t, [1.55, 0], [1.72, 1], [1.85, 0]); } } };
+KANIM.bal = { ...KANIM.m9,
+  draw: { d: 1.05, ev: [[.2, 'flip'], [.42, 'flip'], [.64, 'flip'], [.78, 'catch']], f(t, o) { rise(t, o, .26); o.a = kf(t, [.14, 1], [.34, 0, 1], [.5, .72], [.7, 0]); o.c = kf(t, [.14, -1], [.24, -1.15], [.36, -.25], [.5, -1.1], [.64, -.45], [.78, 0]); o.op = kf(t, [0, .3], [.15, .75], [.68, .75], [.82, 0]); o.rx += kf(t, [.14, 0], [.24, .4], [.38, -.3], [.52, .35], [.7, -.2], [.95, 0]); o.rz += kf(t, [.1, 0], [.3, -.35], [.52, .25], [.9, 0]); } },
+  insp: { d: 4.1, ev: [[.55, 'flip'], [.8, 'flip'], [1.05, 'flip'], [1.3, 'flip'], [1.55, 'flip'], [1.8, 'catch'], [3.05, 'flip'], [3.4, 'catch']], f(t, o) { o.x -= kf(t, [0, 0], [.4, .085], [3.6, .085], [4.1, 0]); o.y += kf(t, [0, 0], [.4, .045], [3.6, .045], [4.1, 0]); o.a = kf(t, [.45, 0], [.7, 1], [.95, 0], [1.2, 1], [1.45, .1], [1.6, .55], [1.78, 0], [2.85, 0], [3.1, 1], [3.36, 0]); o.c = kf(t, [.45, 0], [.6, -.25], [.75, -1.08], [.88, -1], [1.02, -.1], [1.25, -1.1], [1.42, -.55], [1.6, -.8], [1.8, 0], [2.85, 0], [3.0, -.3], [3.14, -1.06], [3.4, 0]); o.op = kf(t, [.3, 0], [.45, .75], [1.72, .75], [1.88, 0], [2.7, 0], [2.85, .75], [3.32, .75], [3.5, 0]); o.rx += kf(t, [.4, 0], [.58, .45], [.84, -.35], [1.08, .4], [1.35, -.3], [1.6, .3], [1.85, 0], [2.85, 0], [3.0, .4], [3.25, -.3], [3.5, 0]); o.tw = kf(t, [.4, 0], [.6, -.35], [1.8, -.35], [2.2, -1], [2.5, -.9], [2.85, .5], [3.3, .5], [3.8, 0]); o.rz += kf(t, [.4, 0], [.7, -.35], [.95, .35], [1.2, -.35], [1.5, .3], [1.85, .1], [2.25, -.25], [2.6, -.1], [2.9, 0]); } } };
+
+/* Нож в руках игрока */
+class Knife {
+  constructor(id, layer = 1) {
+    this.id = KNIVES[id] ? id : 'kar'; this.k = KNIVES[this.id]; this.root = new THREE.Group(); this.hand = new Arm(1); this.m = buildKnife(this.id); this.root.add(this.hand.g, this.m.root); this.root.traverse(o => { o.layers.set(layer); o.castShadow = false; o.frustumCulled = false; }); this.on = false; this.an = null; this.t = 0; this.cmb = 0; this.cool = 0; this.o = {}; this.po = {}; this.pt = {};
+    const rev = this.k.rev; this.bq = rev ? handQ([.52, -.42, .72], [.55, .75, .22]) : handQ([.45, -.5, .7], [-.5, .64, -.5]); this.bp = rev ? V3(.118, -.088, -.32) : V3(.128, -.118, -.33);
+    this.gp = V3(...(rev ? [.031, -.021, -.021] : [.031, -.026, .004])); this.gq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rev ? 0 : Math.PI, 0)); this.pv = V3(...(this.k.ring || [0, 0, 0]));
+  }
+  get anim() { return this.an && KANIM[this.id][this.an]; }
+  play(n) { this.an = n; this.t = 0; this.ei = 0; this.done = false; }
+  /* поза на момент t; e — покачивание { x, y, z, rx, ry, rz } */
+  apply(e) {
+    const o = this.o; o.x = o.y = o.z = o.rx = o.ry = o.rz = o.sp = o.a = o.op = o.kx = o.ky = o.kz = o.th = o.tw = 0; o.c = undefined; this.anim?.f(this.t, o); const h = this.hand, g = h.g, E = this._e ??= new THREE.Euler(0, 0, 0, 'YXZ'), q = this._q ??= new THREE.Quaternion(), P = HPK;
+    g.position.set(this.bp.x + o.x + e.x, this.bp.y + o.y + e.y, this.bp.z + o.z + e.z); E.set(o.rx + e.rx, o.ry + e.ry, o.rz + e.rz); g.quaternion.setFromEuler(E).multiply(this.bq); if (o.tw) g.quaternion.multiply(q.setFromAxisAngle(this._az ??= V3(0, 0, 1), o.tw));
+    const ps = mixPose(this.k.rev ? P.ring : P.grip, this.k.rev ? P.spin : P.loose, o.op, this.po); if (o.th) { ps.t[0] += -.25 * o.th; ps.t[3] += .3 * o.th; } h.pose(ps); (this._el ??= V3()).set(g.position.x * .5 + .2, g.position.y - .26, g.position.z + .3); h.aim(this._el);
+    /* нож: от кисти, с оборотом вокруг кольца или центра рукояти */
+    const r = this.m.root, v = this._v ??= V3(); q.setFromAxisAngle(this._ax ??= V3(1, 0, 0), o.sp); r.quaternion.copy(this.gq).multiply(q); v.copy(this.pv).applyQuaternion(q).negate().add(this.pv).applyQuaternion(this.gq).add(this.gp); r.position.copy(v).applyQuaternion(g.quaternion).add(g.position); r.quaternion.premultiply(g.quaternion); r.position.x += o.kx; r.position.y += o.ky; r.position.z += o.kz; this.m.set(o.a, o.c);
+  }
+  /* кадр в игре: P — игрок, e — данные движения */
+  update(dt, P, e, sw) {
+    const G = P.G, a = this.anim; this.cool -= dt; if (a) { const q = a.d; this.t += dt * (this.an === 'insp' ? 1 : this.k.sp); while (a.ev && this.ei < a.ev.length && this.t >= a.ev[this.ei][0]) SND.knife(a.ev[this.ei++][1]); if (a.hit && !this.done && this.t >= a.hit) { this.done = true; this.strike(P, this.an === 'h'); } if (this.t >= q) this.an = null; }
+    const free = !P.use && !P.thr && !P.vault && P.swNext === undefined && !(this.an === 'draw' && this.t < .5) && this.cool <= 0; if (free && (G.fireHit || G.fire || G.aim)) { const hv = G.aim && !G.fire; if (P.sta > 4) { this.play(hv ? 'h' : this.cmb++ % 2 ? 'l2' : 'l1'); this.cool = (hv ? 1.05 : .5) / this.k.sp; P.sta -= hv ? 9 : 4; SND.knife('swing', hv ? 1.3 : 1); const w = this._w ??= {}; G.noise(P.pos, 5, P); if (Net.live) Net.ev({ t: 'c', id: P.nid, h: hv ? 1 : 0 }); } } G.fireHit = false;
+    const s = this._s ??= {}, b = e.bk; s.x = Math.sin(P.bob) * .009 * b - e.lat * .002; s.y = -Math.abs(Math.cos(P.bob)) * .009 * b + P.land.x * .035 - sw * .3; s.z = P.rec.z.up(dt) - e.fw * .0016; const sp = ease(P.spr); s.x += Math.sin(P.bob) * .03 * sp; s.y += (Math.abs(Math.cos(P.bob)) * .03 - .02) * sp; s.rx = e.sx + P.rec.p.up(dt) - sw * .7 + .12 * sp + Math.sin(P.t * 1.2) * .006; s.ry = e.sy + .3 * sp; s.rz = e.sr * .6 - e.lat * .01; this.apply(s);
+  }
+  strike(P, heavy) {
+    const G = P.G, f = V3(0, 0, -1).applyQuaternion(P.cam.quaternion), rt = V3(1, 0, 0).applyQuaternion(P.cam.quaternion), R = heavy ? 1.7 : 1.55; P.cam.updateMatrixWorld(true); let best = null; const o = P.eye;
+    for (const k of heavy ? [0, .1, -.1] : [0, .14, -.14, .28, -.28]) { const d = f.clone().addScaledVector(rt, k).normalize(), w = G.W.ray(o, d, R); let t = w ? w.t : R; for (const a of G.actors) { if (a === P || a.dead || a.pend) continue; const h = a.rig.hit(o, d, t); if (h) { t = h.t; best = { a, part: h.part, t, d }; } } if (best) break; }
+    P.camR.r.v += heavy ? .25 : .12; if (best) { const { a, d } = best, F = a.rig.F, back = F && d.x * F.x + d.z * F.z > .45, A = KAM(this.id, heavy, back), p = o.clone().addScaledVector(d, best.t); P.rec.z.v += .5; SND.knife('stab', heavy ? 1.2 : .9); Bullets.flesh({ a: A, dmg: A.dmg, pen: A.pen, v: d.clone(), v0: 1, p, o: o.clone(), owner: P, wid: 'k_' + this.id + (back ? '_b' : '') }, a, best.part, d, G); return; }
+    const w = G.W.ray(o, f, R); if (w) { const p = o.clone().addScaledVector(f, w.t), ph = PHYS[w.phys] || PHYS.concrete; SND.hit(p, ph.snd); if (ph.spark) FX.sparks(p, w.n, 5); FX.puff(p, w.n, ph.dust, .2); P.rec.z.v += .7; G.noise(P.pos, 14, P); if (w.box?.target) { w.box.target.v += 2.5; } }
+  }
+  dispose() { this.root.removeFromParent(); }
+}
+/* Звуки ножа синтезируются: взмах, щелчок замка, звон рукоятей, удар */
+SND.knife = function (k, v = 1, pos = null) {
+  if (!this.ctx) return; const { g, t } = this.out(pos, .5 * v, .03, 1.5), p = rnd(.94, 1.06);
+  if (k === 'swing') { this.burst(g, t, 'bandpass', 700 * p, 1700 * p, 1.1, .05, .13, .5); this.burst(g, t + .05, 'bandpass', 1900 * p, 500, .9, .02, .14, .32); }
+  else if (k === 'spin') { this.burst(g, t, 'bandpass', 1300 * p, 2300, 2.2, .06, .14, .2); this.burst(g, t + .12, 'bandpass', 1600 * p, 2600, 2.2, .05, .12, .16); }
+  else if (k === 'draw') { this.burst(g, t, 'highpass', 3200, 6500, 1.2, .05, .2, .2); this.tone(g, t + .06, 'sine', 4100 * p, 4300, .35, .035); }
+  else if (k === 'snap') { this.burst(g, t, 'highpass', 2600, 1800, .8, .0006, .03, .8); this.tone(g, t, 'triangle', 1900 * p, 900, .05, .3); this.burst(g, t + .062, 'highpass', 3400, 2400, 1, .0006, .04, .9); this.tone(g, t + .062, 'sine', 3700 * p, 3500, .22, .07); }
+  else if (k === 'fold' || k === 'catch') { this.burst(g, t, 'bandpass', 2600 * p, 1600, 1.2, .0008, .035, .8); this.tone(g, t, 'triangle', 1500 * p, 700, .05, .2); }
+  else if (k === 'flip') { this.burst(g, t, 'highpass', 3900 * p, 3000, 1.4, .001, .03, .5); this.tone(g, t, 'sine', 5200 * p, 5000, .09, .05); this.burst(g, t + .05, 'highpass', 4400 * p, 3000, 1.4, .001, .025, .3); }
+  else if (k === 'stab') { this.burst(g, t, 'lowpass', 900, 160, .8, .002, .12, 1); this.burst(g, t + .01, 'bandpass', 1500, 500, 1, .004, .09, .4); }
+};

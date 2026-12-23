@@ -1,12 +1,53 @@
 # Модели, текстуры и звуки
 
-Все исходные модели и записи выложены авторами под CC0 (можно менять и публиковать без указания автора).
+Часть моделей распространяется по CC BY 4.0, их авторы названы в разделе ниже и на странице «Авторы» в игре. Остальное выложено под CC0.
 
 | Файлы | Источник |
 |---|---|
-| `soldier.*`, `arm*` | [Grab3D, Soldier](https://grab3d.com/models/characters/soldier/), CC0. Упрощён с 279 до 8 тысяч треугольников, текстуры запечены заново, пальцы согнуты под хват |
+| `soldier.*` | [Grab3D, Soldier](https://grab3d.com/models/characters/soldier/), CC0. Упрощён с 279 до 8 тысяч треугольников, текстуры запечены заново, пальцы согнуты под хват |
 | `guns.bin`, `ak_*`, `m4_*`, `nade_*` | [Guns & Explosives Pack](https://3dmodelscc0.itch.io/free-cc0-guns-explosives-pack), CC0. AK-47, M4A1 и граната, разрезаны на модули |
 | `guns.bin` (EOTech, рукоятки, лазерный блок) | [CC0 Flat Gun Attachments](https://opengameart.org/content/cc0-flat-gun-attachments), CC0 |
+
+## Модели со Sketchfab, CC BY 4.0
+
+Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
+
+| Что | Модель | Автор |
+|---|---|---|
+| Керамбит | [Karambit](https://sketchfab.com/3d-models/x-dfd7606f189a413681305a39b8841ce8) | Diamonddogkz |
+| Коготь | [Talon knife](https://sketchfab.com/3d-models/x-5437e8ae5d9d49f5a23482c4d777bc6a) | Ryze3D |
+| Бабочка | [Butterfly Knife NOX Balisong](https://sketchfab.com/3d-models/x-e2b7ed11b1b443c69bb6b3d7ce9aeed8) | frobin |
+| Стилет | [Italian stiletto](https://sketchfab.com/3d-models/x-9c0281471ad54cadb87232d2e8b8c2dc) | dokazvo |
+| Нож M9 | [M9 bayonet](https://sketchfab.com/3d-models/x-eb61a59f65e449d2a2eabbaef76a4a43) | michaelkarel |
+| Перчатки | [Gloves for FPS](https://sketchfab.com/3d-models/x-3b321da343714e9597e3e86af8a0a7a6) | bobeer |
+| EOTech 553 | [EOTech 553](https://sketchfab.com/3d-models/x-8d1191779e1c4a66a98e122f7551c305) | yarogor |
+| Micro T-2 | [Aimpoint Micro T-2](https://sketchfab.com/3d-models/x-be3f383c20f24edf9c780cd4e8ce8da1) | VIE_Flamingo |
+| ACOG | [ACOG](https://sketchfab.com/3d-models/x-288607145bde4f549197f0059e59d9d9) | STALKER72 |
+| SpecterDR | [Elcan SpecterDR](https://sketchfab.com/3d-models/x-bd572da596454a85ae1d8454276d48b7) | 417000 |
+| RMR | [Trijicon RMR](https://sketchfab.com/3d-models/x-6aaefa669d9d4e65890f6d9f18abf0f3) | 417000 |
+| ОКП-7 | [OKP-7](https://sketchfab.com/3d-models/x-0664ff42af0a4e5fa22c31d940db1bbb) | 417000 |
+| Nightforce ATACR | [Nightforce ATACR](https://sketchfab.com/3d-models/x-2ae2ddbc7ee049e3afcc3117f4ce6aa5) | ense7en |
+| ПСО-1-1 | [PSO-1-1](https://sketchfab.com/3d-models/x-423a3bd9e2344f26b3aff82e0ae185d7) | valterjherson1 |
+| Крепление прицела | [Vortex Razor](https://sketchfab.com/3d-models/x-6bf44aca5fb645e6bb5791d14d311d73) | GoldbergR |
+| Глушители | [Suppressors 10 pack](https://sketchfab.com/3d-models/x-3a3c123f94a446589873b1d4df53c83c) | TheWarVet |
+| Дульные тормоза | [10 muzzle brakes](https://sketchfab.com/3d-models/x-2c11b7ad550448f0bc67284af358e798) | valterjherson1 |
+| PEQ-15 | [PEQ-15](https://sketchfab.com/3d-models/x-10297c09417949e8ac10ea6ededee68b) | martintruong |
+| Рукоять AFG | [Magpul AFG](https://sketchfab.com/3d-models/x-a92a52cbb5854f7c8e33507f579073f7) | notcplkerry |
+| Рукоять RVG | [Magpul RVG](https://sketchfab.com/3d-models/x-86b3580a65c441db9d3401712c5c9b6d) | notcplkerry |
+| Сошки | [Harris bipod](https://sketchfab.com/3d-models/x-daa7dd1e247e453496974a5d252396f4) | GoldbergR |
+| Фонарь | [SureFire M952V](https://sketchfab.com/3d-models/x-208f42ab474b40f08453ee8df016a8e6) | RedRogueXIII |
+| Рукоять РК-3 | [Zenitco RK-3](https://sketchfab.com/3d-models/x-5a6f6a9ad0a848d9bdaa7985532c06da) | suspensy |
+| Мешки с песком | [Sandbags](https://sketchfab.com/3d-models/x-8cda4370170746d393aa311a7c080c50) | Evanz |
+| УАЗ-452 | [UAZ-452](https://sketchfab.com/3d-models/x-4f45aa2e9180437b9687b3d567069ca9) | egelsky |
+| ГАЗ-24 | [GAZ-24](https://sketchfab.com/3d-models/x-8492f930a3b64b52a24b7c4dff9f7b4f) | egelsky |
+| Москвич | [Moskvitch](https://sketchfab.com/3d-models/x-34d6c2c308d24d6c849b1ce604dba409) | pinokio21 |
+| Сгоревшие машины | [Burned-out cars](https://sketchfab.com/3d-models/x-701066df6b914fd08318524c7ccd96a7) | kryik1023 |
+
+Лицензия: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru).
+
+## Мебель, камни и мусор
+
+Всё с Poly Haven, CC0: [rock_moss_set_01](https://polyhaven.com/a/rock_moss_set_01), [rock_moss_set_02](https://polyhaven.com/a/rock_moss_set_02), [rock_09](https://polyhaven.com/a/rock_09), [concrete_road_barrier_02](https://polyhaven.com/a/concrete_road_barrier_02), [old_tyre](https://polyhaven.com/a/old_tyre), [barrel_03](https://polyhaven.com/a/barrel_03), [old_military_crate](https://polyhaven.com/a/old_military_crate), [wooden_crate_02](https://polyhaven.com/a/wooden_crate_02), [Sofa_01](https://polyhaven.com/a/Sofa_01), [painted_wooden_table](https://polyhaven.com/a/painted_wooden_table), [painted_wooden_chair_01](https://polyhaven.com/a/painted_wooden_chair_01), [vintage_day_bed](https://polyhaven.com/a/vintage_day_bed), [painted_wooden_cabinet](https://polyhaven.com/a/painted_wooden_cabinet), [Shelf_01](https://polyhaven.com/a/Shelf_01), [Television_01](https://polyhaven.com/a/Television_01), [electric_stove](https://polyhaven.com/a/electric_stove), [metal_office_desk](https://polyhaven.com/a/metal_office_desk), [steel_frame_shelves_01](https://polyhaven.com/a/steel_frame_shelves_01), [trashbag](https://polyhaven.com/a/trashbag), [cardboard_box_01](https://polyhaven.com/a/cardboard_box_01), [metal_trash_can](https://polyhaven.com/a/metal_trash_can), [wooden_bucket_02](https://polyhaven.com/a/wooden_bucket_02).
 
 ## Деревья, трава, поверхности
 

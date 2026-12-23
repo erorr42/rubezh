@@ -36,10 +36,10 @@ const M = {
   mz_none: { slot: 'muzzle', n: 'Без устройства', loud: 1.05, flash: 1.4 },
   mz_bird: { slot: 'muzzle', n: 'Пламегаситель A2', ergo: -1, rec: -4, w: .06, flash: .55 },
   mz_ak: { slot: 'muzzle', n: 'ДТК 6П20', ergo: -2, rec: -9, w: .11, flash: 1 },
-  mz_comp: { slot: 'muzzle', n: 'Компенсатор JP', ergo: -3, rec: -13, w: .1, loud: 1.1, flash: 1.2 },
-  mz_brake: { slot: 'muzzle', n: 'ДТК Zenit-1', ergo: -4, rec: -16, w: .14, loud: 1.15, flash: 1.1 },
+  mz_comp: { slot: 'muzzle', n: 'Компенсатор щелевой', ergo: -3, rec: -13, w: .1, loud: 1.1, flash: 1.2 },
+  mz_brake: { slot: 'muzzle', n: 'ДТК многокамерный', ergo: -4, rec: -16, w: .14, loud: 1.15, flash: 1.1 },
   mz_sup: { slot: 'muzzle', n: 'Глушитель SOCOM 556', ergo: -13, rec: -14, w: .5, vel: 1.5, loud: .28, flash: .06, sup: 1 },
-  mz_supk: { slot: 'muzzle', n: 'Глушитель Mini Monster', ergo: -8, rec: -8, w: .33, vel: .8, loud: .4, flash: .12, sup: 1, short: 1 },
+  mz_supk: { slot: 'muzzle', n: 'Глушитель короткий QD', ergo: -8, rec: -8, w: .33, vel: .8, loud: .4, flash: .12, sup: 1, short: 1 },
   // --- стволы
   ar_b10: { slot: 'barrel', n: 'Ствол 10.3"', len: .262, ergo: 4, rec: 6, w: .55, vel: -11, moa: 1.25 },
   ar_b14: { slot: 'barrel', n: 'Ствол 14.5"', len: .368, w: .75, vel: 0, moa: 1 },
@@ -62,9 +62,9 @@ const M = {
   hg_akz: { slot: 'handguard', n: 'Цевьё Зенит Б-10М', ergo: -1, rec: -4, w: .4, st: 'quad' },
   // --- рукоятки
   fg_none: { slot: 'foregrip', n: 'Нет' },
-  fg_vert: { slot: 'foregrip', n: 'Вертикальная RK-1', ergo: -2, rec: -6, w: .14, st: 'vert' },
-  fg_stub: { slot: 'foregrip', n: 'Короткая BCM', ergo: 3, rec: -3, w: .08, st: 'stub' },
-  fg_afg: { slot: 'foregrip', n: 'Угловая AFG', ergo: 5, rec: -2, w: .09, st: 'afg' },
+  fg_vert: { slot: 'foregrip', n: 'Magpul RVG', ergo: -2, rec: -6, w: .14, st: 'vert' },
+  fg_stub: { slot: 'foregrip', n: 'Magpul RVG короткая', ergo: 3, rec: -3, w: .08, st: 'stub' },
+  fg_afg: { slot: 'foregrip', n: 'Угловая Magpul AFG-2', ergo: 5, rec: -2, w: .09, st: 'afg' },
   fg_bip: { slot: 'foregrip', n: 'Сошки Harris', ergo: -6, rec: -2, w: .35, st: 'bipod', bipod: 1 },
   // --- приклады
   st_ctr: { slot: 'stock', n: 'Magpul CTR', ergo: 8, rec: -22, w: .25, st: 'ctr' },
@@ -75,8 +75,8 @@ const M = {
   st_akw: { slot: 'stock', n: 'Приклад деревянный', ergo: 3, rec: -26, w: .5, st: 'akw' },
   // --- пистолетные рукоятки
   gr_std: { slot: 'grip', n: 'Штатная', ergo: 0, w: .06 },
-  gr_ergo: { slot: 'grip', n: 'Magpul MIAD', ergo: 5, rec: 0, w: .08, st: 'ergo' },
-  gr_rub: { slot: 'grip', n: 'Hogue резиновая', ergo: 3, rec: -2, w: .1, st: 'rub', tan: 1 },
+  gr_ergo: { slot: 'grip', n: 'Зенит РК-3', ergo: 5, rec: 0, w: .08, st: 'ergo' },
+  gr_rub: { slot: 'grip', n: 'Зенит РК-3 (песочная)', ergo: 3, rec: -2, w: .1, st: 'rub', tan: 1 },
   // --- магазины
   mg_ar20: { slot: 'mag', n: 'STANAG 20', cap: 20, ergo: 2, w: .3, len: .115, st: 'steel' },
   mg_ar30: { slot: 'mag', n: 'PMAG 30', cap: 30, ergo: -2, w: .45, len: .165, st: 'pmag' },
@@ -93,21 +93,21 @@ const M = {
   mg_gl33: { slot: 'mag', n: 'Glock 33', cap: 33, ergo: -7, w: .4, len: .185, st: 'gl' },
   // --- тактика
   tc_none: { slot: 'tactical', n: 'Нет' },
-  tc_light: { slot: 'tactical', n: 'Фонарь SureFire', ergo: -1, w: .12, light: 1 },
+  tc_light: { slot: 'tactical', n: 'Фонарь SureFire M952V', ergo: -1, w: .12, light: 1 },
   tc_red: { slot: 'tactical', n: 'ЛЦУ красный', ergo: -1, w: .09, laser: 0xff2010 },
   tc_grn: { slot: 'tactical', n: 'ЛЦУ зелёный', ergo: -1, w: .09, laser: 0x20ff40 },
   tc_peq: { slot: 'tactical', n: 'AN/PEQ-15 (фонарь + ЛЦУ)', ergo: -3, w: .21, light: 1, laser: 0x20ff40 },
   // --- прицелы. R — радиус линзы, len — длина, h — высота оси над планкой, T — тангенс видимого полуполя
   op_iron: { slot: 'optic', n: 'Механический прицел', kind: 'iron', ergo: 0, w: .05 },
-  op_t1: { slot: 'optic', n: 'Aimpoint Micro T-1', kind: 'rds', st: 'micro', R: .0135, len: .05, h: .037, ergo: -1, w: .1, rets: ['dot', 'circledot', 'kobra', 'cross'] },
-  op_eo: { slot: 'optic', n: 'EOTech 553', kind: 'rds', st: 'holo', R: .017, len: .09, h: .048, ergo: -3, w: .32, rets: ['circledot', 'dot', 'cross', 'chevron'] },
-  op_okp: { slot: 'optic', n: 'ОКП-7', kind: 'rds', st: 'open', R: .017, len: .06, h: .038, ergo: -1, w: .2, rets: ['kobra', 'dot', 'chevron', 'circledot'] },
-  op_rmr: { slot: 'optic', n: 'Trijicon RMR', kind: 'rds', st: 'rmr', R: .0115, len: .035, h: .017, ergo: -1, w: .04, rets: ['dot', 'circledot', 'chevron'] },
-  op_acog: { slot: 'optic', n: 'Trijicon ACOG TA31 4x', kind: 'scope', st: 'acog', R: .0175, len: .15, h: .04, T: .235, mags: [4, 4], ergo: -6, w: .45, rets: ['acog', 'mil', 'chevron', 'german'] },
-  op_pso: { slot: 'optic', n: 'ПСО-1М2 4x', kind: 'scope', st: 'tube', R: .0165, len: .24, h: .042, T: .225, mags: [4, 4], obj: .017, ergo: -8, w: .6, rets: ['pso', 'mil', 'german'] },
-  op_elcan: { slot: 'optic', n: 'ELCAN SpecterDR 1.5–6x', kind: 'scope', st: 'elcan', R: .0195, len: .15, h: .041, T: .25, mags: [1.5, 6], ergo: -8, w: .65, rets: ['acog', 'mil', 'circledot', 'german'] },
-  op_lpvo: { slot: 'optic', n: 'Vortex Razor 1–6x24', kind: 'scope', st: 'tube', R: .019, len: .25, h: .042, T: .25, mags: [1, 6], obj: .015, ergo: -9, w: .6, rets: ['circledot', 'mil', 'german', 'chevron'] },
-  op_hi: { slot: 'optic', n: 'Nightforce ATACR 4–16x42', kind: 'scope', st: 'tube', R: .0195, len: .31, h: .047, T: .235, mags: [4, 16], obj: .026, ergo: -14, w: 1, rets: ['mil', 'tree', 'german', 'pso'] },
+  op_t1: { slot: 'optic', n: 'Aimpoint Micro T-2', kind: 'rds', st: 'micro', R: .0121, len: .079, h: .0315, ergo: -1, w: .1, rets: ['dot', 'circledot', 'kobra', 'cross'] },
+  op_eo: { slot: 'optic', n: 'EOTech 553', kind: 'rds', st: 'holo', R: .019, len: .13, h: .049, ergo: -3, w: .32, rets: ['circledot', 'dot', 'cross', 'chevron'] },
+  op_okp: { slot: 'optic', n: 'ОКП-7', kind: 'rds', st: 'open', R: .02, len: .154, h: .042, ergo: -1, w: .2, rets: ['kobra', 'dot', 'chevron', 'circledot'] },
+  op_rmr: { slot: 'optic', n: 'Trijicon RMR', kind: 'rds', st: 'rmr', R: .0115, len: .046, h: .0365, ergo: -1, w: .04, rets: ['dot', 'circledot', 'chevron'] },
+  op_acog: { slot: 'optic', n: 'Trijicon ACOG TA31 4x', kind: 'scope', st: 'acog', R: .0168, len: .155, h: .048, T: .235, mags: [4, 4], ergo: -6, w: .45, rets: ['acog', 'mil', 'chevron', 'german'] },
+  op_pso: { slot: 'optic', n: 'ПСО-1-1 4x', kind: 'scope', st: 'tube', R: .0145, len: .375, h: .057, T: .225, mags: [4, 4], obj: .017, ergo: -8, w: .6, rets: ['pso', 'mil', 'german'] },
+  op_elcan: { slot: 'optic', n: 'ELCAN SpecterDR 1.5–6x', kind: 'scope', st: 'elcan', R: .0178, len: .154, h: .0375, T: .25, mags: [1.5, 6], ergo: -8, w: .65, rets: ['acog', 'mil', 'circledot', 'german'] },
+  op_lpvo: { slot: 'optic', n: 'Vortex Razor 1–6x24', kind: 'scope', st: 'tube', R: .0172, len: .26, h: .056, T: .25, mags: [1, 6], obj: .015, ergo: -9, w: .6, rets: ['circledot', 'mil', 'german', 'chevron'] },
+  op_hi: { slot: 'optic', n: 'Nightforce ATACR 4–16x42', kind: 'scope', st: 'tube', R: .0178, len: .331, h: .056, T: .235, mags: [4, 16], obj: .026, ergo: -14, w: 1, rets: ['mil', 'tree', 'german', 'pso'] },
 };
 for (const k in M) M[k].id = k;
 
@@ -145,7 +145,7 @@ const PART_N = { head: 'Голова', thorax: 'Грудь', stomach: 'Живо�
 const PART_HP = { head: 35, thorax: 85, stomach: 70, larm: 60, rarm: 60, lleg: 65, rleg: 65 };
 const MODE_N = { auto: 'АВТ', semi: 'ОД' };
 
-const defOptic = (w, op) => ({ ret: (M[op].rets || ['dot'])[0], col: M[op].kind === 'scope' && op !== 'op_acog' && op !== 'op_pso' && op !== 'op_elcan' ? '#000000' : '#ff2a18', br: .9, size: 1, zero: w.zeros[Math.min(1, w.zeros.length - 1)], shift: 0, riser: 0, mag: (M[op].mags || [1])[0] });
+const defOptic = (w, op) => ({ ret: (M[op].rets || ['dot'])[0], col: M[op].kind === 'scope' && op !== 'op_acog' && op !== 'op_pso' && op !== 'op_elcan' ? '#000000' : '#ff2a18', br: .9, size: 1, zero: w.zeros[Math.min(1, w.zeros.length - 1)], shift: 0, riser: (op === 'op_t1' || op === 'op_rmr') && !w.side ? 1 : 0, mag: (M[op].mags || [1])[0] });
 function defBuild(id) { const w = WEAPONS[id]; return { w: id, mods: { ...w.def }, opt: defOptic(w, w.def.optic) }; }
 
 /* Скорость и падение пули — тот же интегратор, что и в полёте */
