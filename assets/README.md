@@ -10,7 +10,7 @@
 
 ## Модели со Sketchfab, CC BY 4.0
 
-Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `furn.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
+Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `furn.bin`, `mags.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
 
 | Что | Модель | Автор |
 |---|---|---|
@@ -37,9 +37,9 @@
 | Сошки | [Harris bipod](https://sketchfab.com/3d-models/x-daa7dd1e247e453496974a5d252396f4) | GoldbergR |
 | Фонарь | [SureFire M952V](https://sketchfab.com/3d-models/x-208f42ab474b40f08453ee8df016a8e6) | RedRogueXIII |
 | Рукоять РК-3 | [Zenitco RK-3](https://sketchfab.com/3d-models/x-5a6f6a9ad0a848d9bdaa7985532c06da) | suspensy |
-| Цевьё M-LOK и приклад MOE SL | [URGI AR-15 Custom](https://sketchfab.com/3d-models/x-dcf685bde01748f5b859e7d1396c2291) | Rendy K |
+| Цевьё M-LOK, приклад MOE SL, магазин PMAG | [URGI AR-15 Custom](https://sketchfab.com/3d-models/x-dcf685bde01748f5b859e7d1396c2291) | Rendy K |
 | Цевья KAC и RIS II | [Low-Poly Mk18/CQBR parts collection](https://sketchfab.com/3d-models/x-4a838877f8d44225a6d52c14b1792b68) | notcplkerry |
-| Цевьё Б-10М и приклад ПТ-1 | [low-poly AK-74M Zenitco](https://sketchfab.com/3d-models/x-35ad8e37a513453cbbbd04064fa5fb79) | D_U |
+| Цевьё Б-10М, приклад ПТ-1, магазин АК-74 | [low-poly AK-74M Zenitco](https://sketchfab.com/3d-models/x-35ad8e37a513453cbbbd04064fa5fb79) | D_U |
 | Цевьё и приклад АК-74М | [Low-Poly AK-74M](https://sketchfab.com/3d-models/x-e74e7e34e8d44c12a3701aa4d3d33167) | notcplkerry |
 | Деревянное цевьё АК | [AKS-74 (game ready)](https://sketchfab.com/3d-models/x-896cdfacb60948bd89918a152d25c658) | Armored Wave |
 | Снайперский приклад | [AR15 M4 M16 Sniper Rifle Stock](https://sketchfab.com/3d-models/x-98cda92940374da49c55d62f3b2f5a2a) | Socksthecat |

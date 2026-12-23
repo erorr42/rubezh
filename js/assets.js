@@ -29,7 +29,7 @@ async function getFiles(n, ver, say) {
   }, q = n.slice(); await Promise.all(Array.from({ length: 12 }, async () => { while (q.length) await one(q.shift()); }));
 }
 async function loadAssets(ver, say) {
-  const A = ASSETS, n = ['soldier.bin', 'guns.bin', 'mods.bin', 'furn.bin', 'knives.bin', 'hands.bin', 'fir.bin', 'leaf.bin', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'brick_c', 'brick_n', 'sheet_c', 'sheet_n', 'wood_c', 'wood_n', 'asphalt_c', 'asphalt_n', 'grass_c', 'grass_n', 'dirt_c', 'dirt_n', 'rust_c', 'rust_n', 'bark_c', 'bark_n', 'grass2_c', 'bark2_c', 'bark2_n', 'fir_c', 'leaf_c', 'tuft_c', 'soldier_c', 'soldier_n', 'ak_c', 'ak_n', 'ak_r', 'm4_c', 'm4_n', 'm4_r', 'nade_c', 'nade_n', 'nade_r', ...texFiles(TEXM)];
+  const A = ASSETS, n = ['soldier.bin', 'guns.bin', 'mods.bin', 'furn.bin', 'mags.bin', 'knives.bin', 'hands.bin', 'fir.bin', 'leaf.bin', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'brick_c', 'brick_n', 'sheet_c', 'sheet_n', 'wood_c', 'wood_n', 'asphalt_c', 'asphalt_n', 'grass_c', 'grass_n', 'dirt_c', 'dirt_n', 'rust_c', 'rust_n', 'bark_c', 'bark_n', 'grass2_c', 'bark2_c', 'bark2_n', 'fir_c', 'leaf_c', 'tuft_c', 'soldier_c', 'soldier_n', 'ak_c', 'ak_n', 'ak_r', 'm4_c', 'm4_n', 'm4_r', 'nade_c', 'nade_n', 'nade_r', ...texFiles(TEXM)];
   try { await getFiles(n, ver, say); A.ok = true; } catch (e) { console.warn('Модели не загрузились, беру запасные.', e); A.ok = false; }
   A.parts = {}; for (const k in A.geo) { const i = k.indexOf('#'); if (i > 0) (A.parts[k.slice(0, i)] ??= []).push(k); }
   /* Машины, камни и мебель нужны только на карте: грузим их, пока открыто меню */
