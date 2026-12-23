@@ -23,7 +23,7 @@ class Rig {
   pose(s, dt) {
     const j = this.j, sp = Math.hypot(s.vx, s.vz); this.sp = damp(this.sp, sp, 10, dt); this.phase += dt * (this.sp > .15 ? 2.6 + this.sp * 1.75 : 0); const k = clamp(this.sp / 2), run = smooth(3.4, 5, this.sp);
     const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), R = this.R ??= V3(), F = this.F ??= V3(); R.set(cy, 0, -sy); F.set(-sy, 0, -cy); const up = this.U ??= V3(0, 1, 0);
-    const cr = s.crouch, pr = s.prone || 0, hip = lerp(lerp(.93, .52, cr), .17, pr) - run * .05 + Math.abs(Math.sin(this.phase)) * .035 * k * (1 - pr), P = j[J.pel];
+    this.yw = s.yaw; this.gy = s.pos.y; this.pr = s.prone || 0; const cr = s.crouch, pr = s.prone || 0, hip = lerp(lerp(.93, .52, cr), .17, pr) - run * .05 + Math.abs(Math.sin(this.phase)) * .035 * k * (1 - pr), P = j[J.pel];
     P.copy(s.pos).addScaledVector(up, hip).addScaledVector(R, s.lean * .1).addScaledVector(F, -cr * .06);
     const fw = lerp(.07 + run * .16 + cr * .12, .97, pr), N = j[J.neck]; const td = _c.copy(up).multiplyScalar(Math.sqrt(1 - fw * fw)).addScaledVector(F, fw).addScaledVector(R, s.lean * .32).normalize(); N.copy(P).addScaledVector(td, .53); const br = Math.sin((this.br = (this.br || Math.random() * 6) + dt * 1.6)) * .006; N.y += br;
     j[J.head].copy(N).addScaledVector(up, .165).addScaledVector(F, .045 + pr * .06).addScaledVector(R, s.lean * .045);
@@ -34,7 +34,7 @@ class Rig {
     // руки держат оружие
     const pi = lerp(-.62 - run * .2, s.pitch, s.aim), yw = lerp(.55 + run * .35, 0, s.aim); this.gunQ.setFromEuler(this._e ??= new THREE.Euler(0, 0, 0, 'YXZ')); this._e.set(pi, s.yaw + yw, -s.lean * .2); this.gunQ.setFromEuler(this._e);
     const gp = this.gp ??= V3(); const gf = _c.set(0, 0, -1).applyQuaternion(this.gunQ).clone(); gp.copy(N).addScaledVector(R, lerp(.12, .125, s.aim)).addScaledVector(up, lerp(-.22, .06, s.aim)).addScaledVector(F, lerp(.18, .16, s.aim)).addScaledVector(gf, .02); this.gf = gf;
-    j[J.hR].copy(gp).addScaledVector(_d.set(0, -.07, .0).applyQuaternion(this.gunQ), 1); j[J.hL].copy(gp).addScaledVector(gf, .3).addScaledVector(up, -.035); ik(j[J.sR], j[J.hR], .28, .27, _d.set(R.x * .7, -1, R.z * .7), j[J.eR]); ik(j[J.sL], j[J.hL], .28, .27, _d.set(-R.x * .4, -1, -R.z * .4), j[J.eL]);
+    if (ASSETS.ok) { const L = HOLD.left(this.gun); j[J.hR].copy(HOLD.r.w).applyQuaternion(this.gunQ).add(gp); j[J.hL].copy(L.w).applyQuaternion(this.gunQ).add(gp); } else { j[J.hR].copy(gp).addScaledVector(_d.set(0, -.07, .0).applyQuaternion(this.gunQ), 1); j[J.hL].copy(gp).addScaledVector(gf, .3).addScaledVector(up, -.035); } ik(j[J.sR], j[J.hR], .28, .27, _d.set(R.x * .7, -1, R.z * .7), j[J.eR]); ik(j[J.sL], j[J.hL], .28, .27, _d.set(-R.x * .4, -1, -R.z * .4), j[J.eL]);
     this._e.set(clamp(s.pitch, -.7, .6) * .8, s.yaw + yw * .2, -s.lean * .15); this.headQ.setFromEuler(this._e);
   }
   /* хитбоксы: луч -> ближайшее попадание */
@@ -50,9 +50,9 @@ function rayCap(o, d, a, b, r) { // луч против капсулы
 
 /* ---------- внешность ---------- */
 const OUTFITS = {
-  scav: [{ j: 0x4a4438, p: 0x3a4048, v: 0x3b3a30, h: 'beanie', hc: 0x2c2c2c, vest: 'rig' }, { j: 0x5a3f33, p: 0x44443a, v: 0x4a4a36, h: 'bala', hc: 0x24282a, vest: 'rig' }, { j: 0x3d4a3a, p: 0x4e4638, v: 0x4f4636, h: 'beanie', hc: 0x584a32, vest: 0, pack: 1 }],
-  pmc: [{ j: 0x6b6a4e, p: 0x6b6a4e, v: 0x4b4d38, h: 'helm', hc: 0x55573f, vest: 'plate', pack: 1 }, { j: 0x4c5054, p: 0x3e4246, v: 0x23262a, h: 'helm', hc: 0x26292c, vest: 'plate' }],
-  dummy: [{ j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'bala', hc: 0x8a8874, vest: 0 }, { j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'bala', hc: 0x8a8874, vest: 'rig' }, { j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'helm', hc: 0x55573f, vest: 'plate' }],
+  scav: [{ t: [1.35, 1.02, .72], j: 0x4a4438, p: 0x3a4048, v: 0x3b3a30, h: 'beanie', hc: 0x2c2c2c, vest: 'rig' }, { t: [.72, .74, .82], j: 0x5a3f33, p: 0x44443a, v: 0x4a4a36, h: 'bala', hc: 0x24282a, vest: 'rig' }, { t: [1.5, 1.25, .92], j: 0x3d4a3a, p: 0x4e4638, v: 0x4f4636, h: 'beanie', hc: 0x584a32, vest: 0, pack: 1 }],
+  pmc: [{ t: [1, 1, 1], j: 0x6b6a4e, p: 0x6b6a4e, v: 0x4b4d38, h: 'helm', hc: 0x55573f, vest: 'plate', pack: 1 }, { t: [.5, .54, .6], j: 0x4c5054, p: 0x3e4246, v: 0x23262a, h: 'helm', hc: 0x26292c, vest: 'plate' }],
+  dummy: [{ t: [1.7, 1.65, 1.5], j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'bala', hc: 0x8a8874, vest: 0 }, { t: [1.7, 1.65, 1.5], j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'bala', hc: 0x8a8874, vest: 'rig' }, { t: [1.7, 1.65, 1.5], j: 0x8c8a78, p: 0x7c7a68, v: 0x4b4d38, h: 'helm', hc: 0x55573f, vest: 'plate' }],
 };
 const _bodyGeo = {};
 function bodyGeos(kind, i) {
@@ -70,12 +70,65 @@ function bodyGeos(kind, i) {
   return _bodyGeo[key] = out;
 }
 const _x = V3(), _y = V3(), _z = V3();
+const SKIN = `#include <map_fragment>
+  { float q = smoothstep(1.3, 1.65, diffuseColor.r / max(diffuseColor.g, .004)); diffuseColor.rgb *= mix(tint, vec3(1.), q); }`;
+/* форма разных сторон: перекраска ткани, лицо не трогаем */
+function soldierMat(kind, i) {
+  const o = OUTFITS[kind][i], key = 'sol' + kind + i; if (MAT[key]) return MAT[key];
+  const m = MAT[key] = new THREE.MeshStandardMaterial({ map: ASSETS.tex.soldier_c, normalMap: ASSETS.tex.soldier_n, roughness: .88, envMapIntensity: 1.7 }), t = { value: new THREE.Color().setRGB(...(o.t || [1, 1, 1])) };
+  m.onBeforeCompile = s => { s.uniforms.tint = t; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tint;').replace('#include <map_fragment>', SKIN); }; m.customProgramCacheKey = () => 'soldier'; return m;
+}
+/* хват: w — запястье, q — поворот кисти относительно исходной позы, в осях оружия */
+const HOLD = (() => {
+  const B = (d, n, s) => { d = V3(...d).normalize(); n = V3(...n); n.addScaledVector(d, -n.dot(d)).normalize(); return { d, n, m: new THREE.Matrix4().makeBasis(d, n, V3().crossVectors(d, n).multiplyScalar(s)) }; }, inv = b => b.m.clone().invert();
+  const L = B([-.35, -.92, -.1], [.6, -.11, -.79], 1), R = B([.35, -.92, -.1], [-.6, -.11, -.79], 1), mk = (b0, d, n, c, r) => { const b = B(d, n, 1); return { w: V3(...c).addScaledVector(b.d, -.082).addScaledVector(b.n, -r), q: new THREE.Quaternion().setFromRotationMatrix(b.m.multiply(inv(b0))) }; };
+  /* левая рука: на вертикальной рукоятке ладонь слева и пальцы вперёд, на цевье ладонь снизу и пальцы поперёк ствола */
+  const pip = mk(L, [.35, 0, -.95], [1, 0, .35], [0, -.09, -.01], .06), left = g => !g ? base : g.pistol ? pip : g.holdL ??= g.leftVert ? mk(L, [.3, .22, -.93], [1, 0, .3], [.004, g.leftC[1], -Math.min(g.leftC[2], .36) - .008], .042) : mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -g.hgR - (g.leftB || 0) + .024, -Math.min(g.leftC[2], .34)], .049), base = mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -.002, -.31], .049);
+  return { left, r: mk(R, [-.15, .12, -1], [-1, 0, .15], [0, -.085, -.005], .043) };
+})();
+/* суставы в исходной позе модели; сегменты: торс, плечи, предплечья, бёдра, голени, голова, кисти, стопы */
+const BIND = { pel: [0, .93, 0], neck: [0, 1.46, -.013], sL: [-.187, 1.4, -.005], sR: [.19, 1.4, -.005], eL: [-.364, 1.193, .018], eR: [.374, 1.189, .016], hL: [-.522, 1.007, -.074], hR: [.529, 1.007, -.079], pL: [-.1, .93, -.004], pR: [.1, .93, -.004], kL: [-.153, .5, -.036], kR: [.153, .5, -.036], fL: [-.177, .1, .03], fR: [.177, .1, .03], head: [0, 1.66, -.03] };
+const SEGS = [['pel', 'neck'], ['sL', 'eL'], ['sR', 'eR'], ['eL', 'hL'], ['eR', 'hR'], ['pL', 'kL'], ['pR', 'kR'], ['kL', 'fL'], ['kR', 'fR']];
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _sv = V3(), _I = new THREE.Quaternion();
+function segFrame(X, y, out) { _z.crossVectors(X, y); if (_z.lengthSq() < .01) _z.set(0, 1, .3).cross(y); _z.normalize(); _x.crossVectors(y, _z); return out.setFromRotationMatrix(_bm.makeBasis(_x, y, _z)); }
+const SEGB = SEGS.map(([a, b]) => { const A = V3(...BIND[a]), d = V3(...BIND[b]).sub(A), l = d.length(); d.divideScalar(l); return { a: J[a], b: J[b], A, d, l, q: segFrame(V3(1, 0, 0), d, new THREE.Quaternion()).invert() }; });
+/* Боец без шлема: срезаем шлем с ремешком и надеваем балаклаву. Профиль: высота, полуширина, вперёд, назад */
+const HOOD = [[1.47, .078, .06, .104], [1.515, .078, .08, .104], [1.535, .076, .1, .104], [1.56, .08, .109, .104], [1.6, .086, .117, .104], [1.618, .088, .125, .101], [1.645, .09, .113, .104], [1.69, .092, .107, .107], [1.73, .086, .095, .101], [1.762, .064, .068, .076], [1.782, .03, .032, .036], [1.788, .001, .001, .001]], HOODZ = -.04;
+function hoodAt(y) { let i = 0; while (i < HOOD.length - 2 && HOOD[i + 1][0] < y) i++; const a = HOOD[i], b = HOOD[i + 1], t = clamp((y - a[0]) / (b[0] - a[0])); return [1, 2, 3].map(k => lerp(a[k], b[k], t)); }
+function bareGeos() {
+  if (ASSETS.bare) return ASSETS.bare; const g0 = ASSETS.geo.soldier, p = g0.attributes.position, ix = g0.index.array, o = [], out = i => { const y = p.getY(i); if (y > 1.788) return true; const h = hoodAt(y), z = p.getZ(i) - HOODZ; return Math.hypot(p.getX(i) / h[0], z / (z < 0 ? h[1] : h[2])) > .97; };
+  for (let i = 0; i < ix.length; i += 3) { const t = [ix[i], ix[i + 1], ix[i + 2]]; if (!(t.every(v => p.getY(v) > 1.535) && t.some(out))) o.push(...t); } const body = g0.clone(); body.setIndex(o);
+  const N = 40, ys = []; for (let y = 1.47; y < 1.7881; y += .006) ys.push(y); ys.push(1.788); const P = [], U = [], I = [], S = [], W = []; ys.forEach((y, r) => { const h = hoodAt(y); for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2, c = -Math.cos(a), w = 1 + .008 * Math.sin(y * 210 + Math.sin(a * 3)); P.push(Math.sin(a) * h[0] * w, y, HOODZ + c * (c < 0 ? h[1] : h[2]) * w); U.push(k / N * 5, y * 9); const t = clamp((1.545 - y) / .07); S.push(9, 0, 0, 0); W.push(1 - t, t, 0, 0); } });
+  for (let r = 0; r < ys.length - 1; r++) for (let k = 0; k < N; k++) { const a = r * (N + 1) + k, y = ys[r] + .003, x = Math.sin((k + .5) / N * Math.PI * 2) * hoodAt(y)[0], fr = Math.cos((k + .5) / N * Math.PI * 2) > 0; if (fr && y > 1.638 && y < 1.676 && Math.abs(x) < .06) continue; I.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+  const hood = new THREE.BufferGeometry(); hood.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hood.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); hood.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(S, 4)); hood.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); hood.setIndex(I); hood.computeVertexNormals(); return ASSETS.bare = { body, hood };
+}
+class SoldierSkin {
+  constructor(kind, i) {
+    this.sk = new THREE.Skeleton(Array.from({ length: 14 }, () => new THREE.Bone())); this.sk.update = function () { if (this.boneTexture) this.boneTexture.needsUpdate = true; };
+    const o = OUTFITS[kind][i], bare = o.h !== 'helm' && bareGeos(), add = (g, mt) => { const m = new THREE.SkinnedMesh(g, mt); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.bind(this.sk, new THREE.Matrix4()); m.boundingSphere = this.bs; return m; }; this.bs = new THREE.Sphere(V3(), 1.35); this.mesh = new THREE.Group(); this.mesh.add(add(bare ? bare.body : ASSETS.geo.soldier, soldierMat(kind, i)));
+    if (bare) this.mesh.add(add(bare.hood, MAT['hood' + o.hc] ??= new THREE.MeshStandardMaterial({ map: TEX.fabric.map, normalMap: TEX.fabric.normalMap, color: new THREE.Color(o.hc).multiplyScalar(1.5), roughness: .95, side: THREE.DoubleSide, envMapIntensity: 1.7 })));
+    this.q = Array.from({ length: 14 }, () => new THREE.Quaternion());
+  }
+  put(k, q, pb, pc, d, s = 1) { // поворот вокруг сустава pb с переносом в pc и растяжением вдоль d
+    const M = _bm.makeRotationFromQuaternion(q), e = M.elements, D = _sv.set(0, 0, 0); if (d && s !== 1) { const h = s - 1, vx = e[0] * d.x + e[4] * d.y + e[8] * d.z, vy = e[1] * d.x + e[5] * d.y + e[9] * d.z, vz = e[2] * d.x + e[6] * d.y + e[10] * d.z; [d.x, d.y, d.z].forEach((c, i) => { e[i * 4] += vx * h * c; e[i * 4 + 1] += vy * h * c; e[i * 4 + 2] += vz * h * c; }); }
+    D.copy(pb).applyMatrix4(M); e[12] = pc.x - D.x; e[13] = pc.y - D.y; e[14] = pc.z - D.z; M.toArray(this.sk.boneMatrices, k * 16);
+  }
+  sync(R, X) {
+    const j = R.j, Q = this.q, live = !R.rag; this.bs.center.copy(j[0]);
+    SEGB.forEach((g, k) => { _y.subVectors(j[g.b], j[g.a]); const l = _y.length() || 1e-4; _y.divideScalar(l); const q = segFrame(X, _y, Q[k]).multiply(g.q); if (live && (k === 3 || k === 4)) { const h = k === 4 ? HOLD.r : HOLD.left(R.gun); _q1.copy(R.gunQ).multiply(h.q); Q[k + 7].copy(_q1); _z.copy(g.d).applyQuaternion(_q1); _q2.setFromUnitVectors(_z, _y).multiply(_q1); q.slerp(_q2, .5); } this.put(k, q, g.A, j[g.a], g.d, clamp(l / g.l, .75, 1.3)); });
+    _y.subVectors(j[2], j[1]).normalize(); if (live) Q[9].copy(R.headQ); else segFrame(X, _y, Q[9]); this.put(9, Q[9], SoldierSkin.head, j[2]);
+    for (const [k, p, f] of [[10, 3, 'hL'], [11, 4, 'hR'], [12, 7, 'fL'], [13, 8, 'fR']]) { let q = Q[k]; if (!live) q = Q[p]; else if (k > 11) { _q1.setFromAxisAngle(_y.set(0, 1, 0), R.yw || 0); const up = clamp((j[J[f]].y - R.gy - .1) * 5, 0, .8); q.copy(_q1).slerp(Q[p], Math.max(up, R.pr || 0)); } this.put(k, q, SoldierSkin[f], j[J[f]]); }
+  }
+  dispose() { this.sk.dispose(); }
+}
+for (const k of ['head', 'hL', 'hR', 'fL', 'fR']) SoldierSkin[k] = V3(...BIND[k]);
 class Body extends Rig {
   constructor(scene, kind, i, build) {
-    super(); this.scene = scene; this.g = new THREE.Group(); const G = bodyGeos(kind, i); const me = k => { const m = new THREE.Mesh(G[k], MAT.fabric); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; this.g.add(m); return m; };
-    this.seg = [[me('torso'), 0, 1], [me('uarm'), 3, 5], [me('uarm'), 4, 6], [me('farm'), 5, 7], [me('farm'), 6, 8], [me('thigh'), 9, 11], [me('thigh'), 10, 12], [me('shin'), 11, 13], [me('shin'), 12, 14]]; this.headM = me('head'); if (build) { this.gun = buildGun(build, true); this.gun.root.traverse(o => { if (o.isMesh) o.frustumCulled = true; }); this.g.add(this.gun.root); } scene.add(this.g);
+    super(); this.scene = scene; this.g = new THREE.Group(); if (ASSETS.ok) { this.skin = new SoldierSkin(kind, i); this.g.add(this.skin.mesh); this.addGun(build); scene.add(this.g); return; } const G = bodyGeos(kind, i); const me = k => { const m = new THREE.Mesh(G[k], MAT.fabric); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; this.g.add(m); return m; };
+    this.seg = [[me('torso'), 0, 1], [me('uarm'), 3, 5], [me('uarm'), 4, 6], [me('farm'), 5, 7], [me('farm'), 6, 8], [me('thigh'), 9, 11], [me('thigh'), 10, 12], [me('shin'), 11, 13], [me('shin'), 12, 14]]; this.headM = me('head'); this.addGun(build); scene.add(this.g);
   }
-  sync() { const j = this.j; _x.subVectors(j[4], j[3]).normalize(); const X = this.X ??= V3(); X.copy(_x); for (const [m, a, b] of this.seg) { _y.subVectors(j[b], j[a]).normalize(); _z.crossVectors(X, _y); if (_z.lengthSq() < .01) _z.set(0, 1, .3).cross(_y); _z.normalize(); _x.crossVectors(_y, _z); m.matrix.makeBasis(_x, _y, _z).setPosition(j[a]); m.matrixWorldNeedsUpdate = true; }
+  addGun(build) { if (!build) return; this.gun = buildGun(build, true); this.gun.root.traverse(o => { if (o.isMesh) o.frustumCulled = true; }); this.g.add(this.gun.root); }
+  sync() { const j = this.j; _x.subVectors(j[4], j[3]).normalize(); const X = this.X ??= V3(); X.copy(_x); if (this.skin) { this.skin.sync(this, X); if (!this.rag && this.gun) { this.gun.root.position.copy(this.gp); this.gun.root.quaternion.copy(this.gunQ); } return; } for (const [m, a, b] of this.seg) { _y.subVectors(j[b], j[a]).normalize(); _z.crossVectors(X, _y); if (_z.lengthSq() < .01) _z.set(0, 1, .3).cross(_y); _z.normalize(); _x.crossVectors(_y, _z); m.matrix.makeBasis(_x, _y, _z).setPosition(j[a]); m.matrixWorldNeedsUpdate = true; }
     if (this.rag) { _y.subVectors(j[2], j[1]).normalize(); _z.crossVectors(X, _y).normalize(); _x.crossVectors(_y, _z); this.headM.matrix.makeBasis(_x, _y, _z).setPosition(j[2]); } else { this.headM.matrix.makeRotationFromQuaternion(this.headQ).setPosition(j[2]); if (this.gun) { this.gun.root.position.copy(this.gp); this.gun.root.quaternion.copy(this.gunQ); } } this.headM.matrixWorldNeedsUpdate = true; }
   /* --- рэгдолл (Верле) --- */
   ragdoll(vel, imp, at) { this._e ??= new THREE.Euler(0, 0, 0, 'YXZ'); this.rag = { t: 0, prev: this.j.map(p => p.clone()), sleep: 0 }; const L = this.links = [], j = this.j, D = (a, b, k = 1) => L.push([a, b, j[a].distanceTo(j[b]), k]); [[0, 1], [1, 2], [1, 3], [1, 4], [3, 4], [0, 3], [0, 4], [3, 5], [5, 7], [4, 6], [6, 8], [0, 9], [0, 10], [9, 10], [9, 11], [11, 13], [10, 12], [12, 14], [3, 9], [4, 10], [2, 3], [2, 4], [3, 10], [4, 9]].forEach(p => D(...p)); this.lim = [[0, 2, .55], [9, 13, .35], [10, 14, .35], [3, 7, .22], [4, 8, .22], [11, 12, .14], [13, 14, .15], [7, 0, .2], [8, 0, .2]];
@@ -85,5 +138,5 @@ class Body extends Rig {
         this.j.forEach((p, i) => { const r = i === 0 || i === 2 ? .11 : i < 5 ? .1 : .06, y = W.h(p.x, p.z) + r, q = R.prev[i]; if (p.y < y) { p.y = y; q.x += (p.x - q.x) * .35; q.z += (p.z - q.z) * .35; } for (const b of W.near(p.x, p.z, r, this._n ??= [])) { const dx = p.x - b.x, dz = p.z - b.z, dy = p.y - b.y, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, ox = b.hx + r - Math.abs(lx), oy = b.hy + r - Math.abs(dy), oz = b.hz + r - Math.abs(lz); if (ox <= 0 || oy <= 0 || oz <= 0) continue; if (oy < ox && oy < oz || (dy > 0 && q.y > b.y + b.hy)) { p.y += oy * Math.sign(dy); q.x += (p.x - q.x) * .35; q.z += (p.z - q.z) * .35; } else if (ox < oz) { const s = ox * Math.sign(lx); p.x += s * b.c; p.z -= s * b.s; } else { const s = oz * Math.sign(lz); p.x += s * b.s; p.z += s * b.c; } } }); }
       if (this.gunV) { const g = this.gun.root, f = W.floor(g.position.x, g.position.z, g.position.y, .05, .3).y + .04; this.gunV.y -= 9.81 * h; g.position.addScaledVector(this.gunV, h); g.rotateY(this.gunS * h); if (g.position.y < f) { g.position.y = f; this.gunV = null; this._e.setFromQuaternion(g.quaternion); this._e.set(0, this._e.y, 1.45); g.quaternion.setFromEuler(this._e); } } }
     R.sleep = mv < 2e-6 && R.t > 1.5 || R.t > 9 ? R.sleep + dt : 0; this.sync(); }
-  dispose() { this.scene.remove(this.g); this.gun?.root.traverse(o => o.isMesh && o.geometry.dispose()); }
+  dispose() { this.scene.remove(this.g); this.skin?.dispose(); this.gun?.root.traverse(o => o.isMesh && o.geometry.dispose()); }
 }

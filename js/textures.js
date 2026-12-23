@@ -70,7 +70,8 @@ function buildMaterials(q) {
     glove: std(T.fabric, { color: 0x2f3129, roughness: .9 }), sleeve: std(T.fabric, { color: 0x575a45, roughness: .95 }),
     laser: new THREE.MeshBasicMaterial({ color: 0xff2010 }),
   });
-  for (const k in MAT) { MAT[k].name = k; if (/^g[A-Z]/.test(k)) MAT[k].normalScale?.setScalar(.3); if (MAT[k].isMeshStandardMaterial && k !== 'glass') MAT[k].envMapIntensity = 1.7; }
+  if (ASSETS.ok) for (const [k, n] of [['tM4', 'm4'], ['tAK', 'ak'], ['tNade', 'nade']]) MAT[k] = new THREE.MeshStandardMaterial({ map: ASSETS.tex[n + '_c'], normalMap: ASSETS.tex[n + '_n'], roughnessMap: ASSETS.tex[n + '_r'], metalnessMap: ASSETS.tex[n + '_r'], roughness: 1, metalness: .65 });
+  for (const k in MAT) { MAT[k].name = k; if (/^g[A-Z]/.test(k)) MAT[k].normalScale?.setScalar(.3); if (MAT[k].isMeshStandardMaterial && k !== 'glass') MAT[k].envMapIntensity = /^t[A-Z]/.test(k) ? 1.15 : 1.7; }
 }
 
 /* Спрайты на canvas */
