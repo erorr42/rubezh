@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="stylesheet" href="css/style.css?v=8">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -38,7 +38,7 @@
   <div id="noff"><label>Ваше имя<input id="nn" type="text" maxlength="16" placeholder="Боец" autocomplete="off"></label>
     <div class="two"><section><h3>Новая комната</h3><p>Рейд вместе или дуэль. Друзья заходят по ссылке. До 4 игроков.</p><button id="nnew" class="hot">Создать комнату</button></section>
     <section><h3>Войти к другу</h3><label>Код комнаты<input id="nc" type="text" maxlength="5" placeholder="K7QXM" autocomplete="off" spellcheck="false"></label><button id="njoin" class="hot">Войти</button></section></div></div>
-  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
+  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><div id="nduel" hidden><span>До скольких побед</span><div class="seg" id="ndw"></div><span>Длина раунда</span><div class="seg" id="ndt"></div></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
   <p id="nst" role="status"></p><div class="row"><button id="ncl" class="q">Закрыть</button></div></div></div>
 
 <div id="cred" class="ov" hidden><div class="card"><h2>Авторы</h2>
@@ -51,7 +51,7 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '10';
+const VER = location.hostname === 'localhost' ? Date.now() : '11';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');

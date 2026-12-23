@@ -35,3 +35,4 @@ button{font-size:20px;font-weight:700;color:var(--ink);background:none;border:0;
 .nt{color:var(--dim);font-size:14px;line-height:1.45;margin:14px 0 0}
 #cred{background:#0f110bf5}
 @media(max-width:1200px){#menu header{gap:12px}#wl button{font-size:20px;padding:6px 8px}#menu header .q{padding-left:10px;padding-right:10px}}
+#nduel{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center;margin:8px 0;color:var(--dim)}#nduel[hidden]{display:none}#nduel .seg{justify-self:start}
