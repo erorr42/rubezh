@@ -30,7 +30,7 @@ const HPK = {
 };
 const kf = (t, ...k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const a = k[i - 1], b = k[i], u = (t - a[0]) / (b[0] - a[0]), m = b[2]; return a[1] + (b[1] - a[1]) * (m === 1 ? u : m === 2 ? 1 - (1 - u) * (1 - u) : m === 3 ? u * u : ease(u)); } return k[k.length - 1][1]; };
 const TAU = Math.PI * 2;
-/* o: x y z, rx ry rz — сдвиг и поворот кисти; sp — оборот ножа вокруг кольца или рукояти; a, c — шарниры; op — раскрытие пальцев; kx ky kz — нож отдельно от кисти */
+/* o: x y z, rx ry rz — сдвиг и поворот кисти; sp — оборот ножа вокруг кольца или рукояти; a, c — шарниры; op — раскрытие пальцев; kx ky kz — нож отдельно от кисти, el — подъём локтя */
 const rise = (t, o, d = .3) => { o.y += kf(t, [0, -.3], [d, 0, 2]); o.z += kf(t, [0, .1], [d, 0, 2]); o.rx += kf(t, [0, -.9], [d, 0, 2]); };
 const KANIM = {
   kar: {
@@ -45,7 +45,7 @@ const KANIM = {
     insp: { d: 3.6, ev: [[.62, 'spin'], [1.3, 'catch']], f(t, o) { o.x -= kf(t, [0, 0], [.45, .09], [3.1, .09], [3.6, 0]); o.y += kf(t, [0, 0], [.45, .035], [.62, .01], [.8, .05], [1.3, .03], [3.1, .04], [3.6, 0]); o.op = kf(t, [.5, 0], [.68, 1], [1.18, 1], [1.34, 0]); o.sp = kf(t, [.62, 0], [1.28, -TAU, 1]); o.ky = kf(t, [.62, 0], [.95, .16, 2], [1.28, 0, 3]); o.kx = kf(t, [.62, 0], [.95, -.02], [1.28, 0]); o.tw = kf(t, [1.4, 0], [1.9, -.95], [2.3, -.85], [2.75, .75], [3.1, .65], [3.6, 0]); o.rz += kf(t, [0, 0], [.45, .15], [1.9, -.25], [2.3, -.25], [2.75, .35], [3.6, 0]); o.rx += kf(t, [1.4, 0], [1.85, .12], [2.8, -.1], [3.6, 0]); } },
     l1: { d: .48, hit: .14, f(t, o) { o.x += kf(t, [0, 0], [.08, .08], [.21, -.28, 2], [.48, 0]); o.y += kf(t, [0, 0], [.08, .07], [.21, -.03], [.48, 0]); o.z -= kf(t, [0, 0], [.16, .15], [.48, 0]); o.ry += kf(t, [0, 0], [.08, -.55], [.23, 1.0, 2], [.48, 0]); o.rx += kf(t, [0, 0], [.14, -.55], [.48, 0]); o.rz += kf(t, [0, 0], [.08, -.2], [.22, .75], [.48, 0]); } },
     l2: { d: .5, hit: .16, f(t, o) { o.x += kf(t, [0, 0], [.1, -.24], [.24, .11, 2], [.5, 0]); o.y += kf(t, [0, 0], [.1, .03], [.24, .05], [.5, 0]); o.z -= kf(t, [0, 0], [.18, .15], [.5, 0]); o.ry += kf(t, [0, 0], [.1, .95], [.26, -.65, 2], [.5, 0]); o.rx += kf(t, [0, 0], [.16, -.6], [.5, 0]); o.rz += kf(t, [0, 0], [.1, .9], [.26, -.5], [.5, 0]); } },
-    h: { d: .98, hit: .26, f(t, o) { o.z -= kf(t, [0, 0], [.16, -.1], [.28, .3, 3], [.42, .28], [.98, 0]); o.x -= kf(t, [0, 0], [.16, -.03], [.28, .1], [.42, .1], [.98, 0]); o.y += kf(t, [0, 0], [.16, -.02], [.28, .06], [.98, 0]); o.rx += kf(t, [0, 0], [.18, -.7], [.45, -.8], [.98, 0]); o.ry += kf(t, [0, 0], [.2, .28], [.45, .28], [.98, 0]); } },
+    h: { d: .98, hit: .26, f(t, o) { o.z -= kf(t, [0, 0], [.16, -.1], [.28, .3, 3], [.42, .28], [.98, 0]); o.x -= kf(t, [0, 0], [.16, -.03], [.28, .1], [.42, .1], [.98, 0]); o.y += kf(t, [0, 0], [.16, -.02], [.28, .06], [.98, 0]); o.el = kf(t, [0, 0], [.17, .8], [.5, 1], [.98, 0]); o.rx += kf(t, [0, 0], [.18, -1.05], [.48, -1.15], [.98, 0]); o.ry += kf(t, [0, 0], [.2, .1], [.45, .2], [.98, 0]); } },
   },
 };
 KANIM.tal = { ...KANIM.kar,
@@ -69,9 +69,9 @@ class Knife {
   play(n) { this.an = n; this.t = 0; this.ei = 0; this.done = false; }
   /* поза на момент t; e — покачивание { x, y, z, rx, ry, rz } */
   apply(e) {
-    const o = this.o; o.x = o.y = o.z = o.rx = o.ry = o.rz = o.sp = o.a = o.op = o.kx = o.ky = o.kz = o.th = o.tw = 0; o.c = undefined; this.anim?.f(this.t, o); const h = this.hand, g = h.g, E = this._e ??= new THREE.Euler(0, 0, 0, 'YXZ'), q = this._q ??= new THREE.Quaternion(), P = HPK;
+    const o = this.o; o.x = o.y = o.z = o.rx = o.ry = o.rz = o.sp = o.a = o.op = o.kx = o.ky = o.kz = o.th = o.tw = o.el = 0; o.c = undefined; this.anim?.f(this.t, o); const h = this.hand, g = h.g, E = this._e ??= new THREE.Euler(0, 0, 0, 'YXZ'), q = this._q ??= new THREE.Quaternion(), P = HPK;
     g.position.set(this.bp.x + o.x + e.x, this.bp.y + o.y + e.y, this.bp.z + o.z + e.z); E.set(o.rx + e.rx, o.ry + e.ry, o.rz + e.rz); g.quaternion.setFromEuler(E).multiply(this.bq); if (o.tw) g.quaternion.multiply(q.setFromAxisAngle(this._az ??= V3(0, 0, 1), o.tw));
-    const ps = mixPose(this.k.rev ? P.ring : P.grip, this.k.rev ? P.spin : P.loose, o.op, this.po); if (o.th) { ps.t[0] += -.25 * o.th; ps.t[3] += .3 * o.th; } h.pose(ps); (this._el ??= V3()).set(g.position.x * .5 + .2, g.position.y - .26, g.position.z + .3); h.aim(this._el);
+    const ps = mixPose(this.k.rev ? P.ring : P.grip, this.k.rev ? P.spin : P.loose, o.op, this.po); if (o.th) { ps.t[0] += -.25 * o.th; ps.t[3] += .3 * o.th; } h.pose(ps); h.aim(h.reach((this._sh ??= V3()).set(.2, -.22, .16 - .2 * o.el), (this._pl ??= V3()).set(.75 + .25 * o.el, -1 + 1.25 * o.el, .25), .38 + .3 * o.el));
     /* нож: от кисти, с оборотом вокруг кольца или центра рукояти */
     const r = this.m.root, v = this._v ??= V3(); q.setFromAxisAngle(this._ax ??= V3(1, 0, 0), o.sp); r.quaternion.copy(this.gq).multiply(q); v.copy(this.pv).applyQuaternion(q).negate().add(this.pv).applyQuaternion(this.gq).add(this.gp); r.position.copy(v).applyQuaternion(g.quaternion).add(g.position); r.quaternion.premultiply(g.quaternion); r.position.x += o.kx; r.position.y += o.ky; r.position.z += o.kz; this.m.set(o.a, o.c);
   }
@@ -89,9 +89,14 @@ class Knife {
   }
   dispose() { this.root.removeFromParent(); }
 }
-/* Звуки ножа синтезируются: взмах, щелчок замка, звон рукоятей, удар */
+/* Звуки ножа: записи (взмах, удар, скольжение стали, щелчки), без записи — синтез */
 SND.knife = function (k, v = 1, pos = null) {
   if (!this.ctx) return; const { g, t } = this.out(pos, .5 * v, .03, 1.5), p = rnd(.94, 1.06);
+  if (this.rec && this.map.c.kswing) {
+    if (k === 'swing') this.clip(g, t, 'kswing', .85, { rate: p * (v > 1.1 ? .86 : 1.04) }); else if (k === 'spin') this.clip(g, t, 'kswing', .16, { rate: 1.25 * p, dur: .2 }); else if (k === 'draw') this.clip(g, t, 'kdraw', .6, { rate: p }); else if (k === 'stab') this.clip(g, t, 'kstab', 1.5, { rate: p * (v > 1.1 ? .92 : 1.03) });
+    else if (k === 'flip') this.clip(g, t, 'mode', .3, { rate: 1.45 * p, hp: 1200 }); else if (k === 'snap') { this.clip(g, t, 'kdraw', .3, { rate: 1.5, i: 0, dur: .08 }); this.clip(g, t + .055, 'mode', .9, { rate: 1.1 * p }); } else this.clip(g, t, 'mode', .6, { rate: .95 * p });
+    return;
+  }
   if (k === 'swing') { this.burst(g, t, 'bandpass', 700 * p, 1700 * p, 1.1, .05, .13, .5); this.burst(g, t + .05, 'bandpass', 1900 * p, 500, .9, .02, .14, .32); }
   else if (k === 'spin') { this.burst(g, t, 'bandpass', 1300 * p, 2300, 2.2, .06, .14, .2); this.burst(g, t + .12, 'bandpass', 1600 * p, 2600, 2.2, .05, .12, .16); }
   else if (k === 'draw') { this.burst(g, t, 'highpass', 3200, 6500, 1.2, .05, .2, .2); this.tone(g, t + .06, 'sine', 4100 * p, 4300, .35, .035); }

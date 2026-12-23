@@ -10,7 +10,7 @@
 
 ## Модели со Sketchfab, CC BY 4.0
 
-Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
+Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `furn.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
 
 | Что | Модель | Автор |
 |---|---|---|
@@ -37,6 +37,12 @@
 | Сошки | [Harris bipod](https://sketchfab.com/3d-models/x-daa7dd1e247e453496974a5d252396f4) | GoldbergR |
 | Фонарь | [SureFire M952V](https://sketchfab.com/3d-models/x-208f42ab474b40f08453ee8df016a8e6) | RedRogueXIII |
 | Рукоять РК-3 | [Zenitco RK-3](https://sketchfab.com/3d-models/x-5a6f6a9ad0a848d9bdaa7985532c06da) | suspensy |
+| Цевьё M-LOK и приклад MOE SL | [URGI AR-15 Custom](https://sketchfab.com/3d-models/x-dcf685bde01748f5b859e7d1396c2291) | Rendy K |
+| Цевья KAC и RIS II | [Low-Poly Mk18/CQBR parts collection](https://sketchfab.com/3d-models/x-4a838877f8d44225a6d52c14b1792b68) | notcplkerry |
+| Цевьё Б-10М и приклад ПТ-1 | [low-poly AK-74M Zenitco](https://sketchfab.com/3d-models/x-35ad8e37a513453cbbbd04064fa5fb79) | D_U |
+| Цевьё и приклад АК-74М | [Low-Poly AK-74M](https://sketchfab.com/3d-models/x-e74e7e34e8d44c12a3701aa4d3d33167) | notcplkerry |
+| Деревянное цевьё АК | [AKS-74 (game ready)](https://sketchfab.com/3d-models/x-896cdfacb60948bd89918a152d25c658) | Armored Wave |
+| Снайперский приклад | [AR15 M4 M16 Sniper Rifle Stock](https://sketchfab.com/3d-models/x-98cda92940374da49c55d62f3b2f5a2a) | Socksthecat |
 | Мешки с песком | [Sandbags](https://sketchfab.com/3d-models/x-8cda4370170746d393aa311a7c080c50) | Evanz |
 | УАЗ-452 | [UAZ-452](https://sketchfab.com/3d-models/x-4f45aa2e9180437b9687b3d567069ca9) | egelsky |
 | ГАЗ-24 | [GAZ-24](https://sketchfab.com/3d-models/x-8492f930a3b64b52a24b7c4dff9f7b4f) | egelsky |
@@ -74,6 +80,8 @@
 | Гильзы | Freesound [210102](https://freesound.org/s/210102/), [205126](https://freesound.org/s/205126/) |
 | Шаги по траве и камню | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
 | Шаги по грунту | [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps), Corsica_S |
+| Нож: взмахи, удары, скольжение стали | Freesound [389690](https://freesound.org/s/389690/), [840716](https://freesound.org/s/840716/), [840717](https://freesound.org/s/840717/), [385966](https://freesound.org/s/385966/), [411743](https://freesound.org/s/411743/), [344404](https://freesound.org/s/344404/), [412430](https://freesound.org/s/412430/) |
+| Взрыв гранаты | Freesound [529239](https://freesound.org/s/529239/), [737321](https://freesound.org/s/737321/), [784163](https://freesound.org/s/784163/) |
 | Шаги по дереву и металлу | Freesound [798870](https://freesound.org/s/798870/), [749711](https://freesound.org/s/749711/) |
 | Перезарядка, затвор, щелчки | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Handgun Reload](https://opengameart.org/content/handgun-reload-sound-effect), [Equipment Clicks III](https://opengameart.org/content/equipment-clicks-iii) |
 

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=10">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -25,7 +25,7 @@
 </main>
 
 <div id="hud" hidden>
-  <div id="vig"></div><div id="dmg"></div><canvas id="comp" width="520" height="34"></canvas>
+  <div id="ko"></div><div id="vig"></div><div id="dmg"></div><canvas id="comp" width="520" height="34"></canvas>
   <div id="raid"></div>
   <div id="body"><svg viewBox="0 0 60 120" width="76" height="152"><g id="bp"><path data-p="head" d="M23 3h14v15H23z"/><path data-p="thorax" d="M17 21h26v23H17z"/><path data-p="stomach" d="M19 46h22v16H19z"/><path data-p="larm" d="M7 22h8v36H7z"/><path data-p="rarm" d="M45 22h8v36h-8z"/><path data-p="lleg" d="M19 64h10v50H19z"/><path data-p="rleg" d="M31 64h10v50H31z"/></g></svg><div><b id="hpv"></b><div id="fxs"></div><i class="bar"><u id="b1"></u></i><i class="bar"><u id="b2"></u></i><span id="stn"></span></div></div>
   <div id="wp"><div id="pk"></div><b id="am"></b><span id="wm"></span></div>
@@ -51,7 +51,7 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '11';
+const VER = location.hostname === 'localhost' ? Date.now() : '12';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');

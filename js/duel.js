@@ -16,7 +16,7 @@ const Duel = {
   foes() { return G.actors.filter(a => a.puppet && a.isPlayer && !a.left); },
   /* начало раунда у всех: новые бойцы, полный боекомплект */
   round(d) {
-    this.n = d.n | 0; this.ph = 'cd'; this.t = DUEL_CD; this.settle = 0; G.spect = null; G.over = false; G.act = null; G.time = this.rule.t; Bullets.reset(); for (const n of Nades.list) G.W.scene.remove(n.m); Nades.reset();
+    this.n = d.n | 0; this.ph = 'cd'; this.t = DUEL_CD; this.settle = 0; SND.dull(0); G.spect = null; G.over = false; G.act = null; G.time = this.rule.t; Bullets.reset(); for (const n of Nades.list) G.W.scene.remove(n.m); Nades.reset();
     const o = G.player, id = o.nid, at = d.sp[id]; for (const a of G.actors) if (a.puppet) a.dispose(); o.remove(); const P = G.player = new Player(G, [Armory.builds[Armory.prim], Armory.builds.glock]); P.nid = id; P.shots = o.shots; P.hitsN = o.hitsN; P.pocket.nade = 1; G.actors = [P]; this.place(P, at); for (const k in d.sp) if (k !== id && this.who[k]) G.actors.push(new Puppet(G, { ...this.who[k], p: [G.W.spawns[d.sp[k] | 0]?.[0] || 0, 0, G.W.spawns[d.sp[k] | 0]?.[1] || 0] }));
     G.fire = G.fireHit = false; G.ui.weapon(); P.update(.016);
   },

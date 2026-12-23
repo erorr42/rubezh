@@ -36,6 +36,11 @@ function part(P, name, mat, fn) {
   if (fn) for (let i = 0; i < p.count; i++) { const q = fn(p.getX(i), p.getY(i), -p.getZ(i)); p.setXYZ(i, q[0], q[1], -q[2]); }
   if (mat.vertexColors || !/^t[A-Z]/.test(mat.name)) P.add(g, mat); else P.raw(g, mat); return P;
 }
+/* Цевьё или приклад из furn.bin: материалы записаны в деталях, tan — песочная окраска */
+function kit(P, name, fn, tan) { for (const k of ASSETS.parts[name] || [name]) { const m = ASSETS.geo[k].userData.mat; part(P, k, tan && m === 'gAnod' ? MAT.gTan : MAT[m] || MAT.gPoly, fn); } }
+/* Цевьё ставится по переднему срезу; лишняя длина уходит в ресивер, нехватка растягивается */
+const HGL = { hg_kac: [.0202, .1967], hg_dds: [.0169, .2636], hg_dd: [.0169, .3428], hg_url: [.0563, .4036] };
+function slide(P, name, f0, f1, tan) { const [a, b] = HGL[name], q = Math.max(1, (f1 - f0) / (b - a)); kit(P, name, (x, y, f) => [x, y, Math.max(f0, f1 - (b - f) * q)], tan); P.add(Geo.lathe([[.009, f0 - .008], [.0205, f0 - .008], [.0215, f0 - .004], [.0215, f0 + .012], [.009, f0 + .012]]), MAT.gMetal); /* ствольная гайка */ }
 /* Модуль без текстур: материалы по названиям из набора */
 function modul(P, name, fn) { const T = { Black: MAT.gPoly, Black_Lighter: MAT.gAnod, Grey_Darker: MAT.gAnod, Grey_Dark: MAT.gMetal, White: MAT.gGlass }; for (let i = 0; i < 5; i++) { const g = ASSETS.geo[name + '_' + i]; if (g && T[g.userData.mat]) part(P, name + '_' + i, T[g.userData.mat] || MAT.gPoly, fn); } }
 
@@ -148,12 +153,14 @@ function buildGun(b, lod = false) {
     }
     // приклад
     const s = M[md.stock]; P.add(Geo.cyl(as ? .0125 : .0145, .175, 0, as ? .001 : -.003, -.088), an); P.add(Geo.cyl(.0175, .006, 0, -.003, -.004), me);
-    if (as && s.st === 'ctr') part(P, 'm4_stock', tm); else stockAR(P, s, po);
+    stockAR(P, s, po);
     // ствол и цевьё
-    muzzleF = len - .012 + bl.len; const ris = as && !w.big && hg.st === 'quad', maxHg = ris ? .207 : w.smg ? Math.min(.2, bl.len + .0) : w.big ? .33 : hg.st === 'poly' ? .185 : bl.len < .3 ? .21 : .29; hgF1 = Math.min(len + maxHg, muzzleF - .012);
+    muzzleF = len - .012 + bl.len; const ris = as && !w.big && hg.st === 'quad', maxHg = ris ? .207 : hg.st === 'dd' && !w.smg ? (bl.len < .3 ? .235 : .326) : w.smg ? Math.min(.2, bl.len + .0) : w.big ? .33 : hg.st === 'poly' ? .185 : bl.len < .3 ? .21 : .29; hgF1 = Math.min(len + maxHg, muzzleF - .012);
     if (as && !w.big) { const e = .59, c0 = muzzleF > .49 ? .45 : .34; part(P, 'm4_barrel', tm, (x, y, f) => [x, y, f > c0 ? c0 + (f - c0) * (muzzleF - c0) / (e - c0) : f]); }
     else P.add(Geo.cyl(w.big ? .0115 : .0098, bl.len + .012, 0, 0, len - .012 + bl.len / 2, w.big ? .0095 : .0078), me);
-    P.add(Geo.cylX(.0045, .001, 0, 0, len), me); if (ris) { part(P, 'm4_hg', tm); hgF1 = .395; } else handguard(P, hg, hgF0, hgF1, railY);
+    P.add(Geo.cylX(.0045, .001, 0, 0, len), me); if (ris) { hgF1 = .395; slide(P, 'hg_kac', .212, hgF1); P.add(Geo.lathe([[.016, .19], [.0235, .19], [.0255, .194], [.0255, .204], [.0225, .213], [.016, .213]]), an); }
+    else if (ASSETS.ok && hg.st !== 'poly') { const L = hgF1 - hgF0; if (hg.st === 'mlok') { slide(P, 'hg_url', hgF0, hgF1, hg.tan); rail(P, hg.tan ? MAT.gTan : an, hgF0 + .002, hgF1 - .006, railY - .003); } else slide(P, L < .18 ? 'hg_kac' : L < .26 ? 'hg_dds' : 'hg_dd', hgF0, hgF1, hg.tan); }
+    else handguard(P, hg, hgF0, hgF1, railY);
     if (hg.st === 'poly') { P.add(Geo.box(.022, .03, .024, 0, .008, hgF1 + .02), me); }
     const mw = w.smg ? .036 : w.big ? .076 : .062, mth = w.smg ? .02 : .0235 * k, mf = w.smg ? .128 : as ? (w.big ? .149 : .138) : .133; g.magPos = [0, -.05, mf];
     if (as && !w.big) { const ky = { 20: .72, 30: 1, 40: 1.27, 60: 1.2 }[mm.cap] || 1, kx = mm.wide || 1; part(PM, 'm4_mag', tm, (x, y, f) => [x * kx, .036 + (y + .014) * ky, f - mf]); } else {
@@ -164,14 +171,14 @@ function buildGun(b, lod = false) {
     optF = .1; axis = railY + .036; eyeF = -.075; leftC = [0, 0, lerp(hgF0, hgF1, w.smg ? .55 : .62)]; g.anchors.stock = [0, -.02, -.17];
   } else if (w.plat === 'ak') {
     const wd = md.stock === 'st_akw' ? MAT.gWood : po; railY = ASSETS.ok ? .038 : .046;
-    const as = ASSETS.ok, tk = MAT.tAK, wm = id => id === 'wood' ? tk : po, s = M[md.stock];
+    const as = ASSETS.ok, tk = MAT.tAK, s = M[md.stock];
     if (as) {
       part(P, 'ak_recv', tk); part(PB, 'ak_bolt', tk); g.boltTravel = .075; part(PT, 'ak_trig', tk);
       if (md.grip === 'gr_std') { part(P, 'ak_grip', w.cal === '7.62x39' ? tk : po); gripC = [0, -.09, .004]; gripTilt = -.36; } else pgrip(.026, -.046, -.036);
-      if (s.st === 'akp' || s.st === 'akw') part(P, 'ak_stock', s.st === 'akw' ? tk : po);
-      else { P.add(Geo.cyl(.0135, .175, 0, -.018, -.112), an); P.add(Geo.box(.024, .036, .016, 0, -.022, -.032), an); const Q = new Parts(); stockAR(Q, s, po); for (const [mt, gs] of Q.m) for (const x of gs) { x.translate(0, -.015, .022); P.add(x, mt); } }
+      if (s.st === 'akw') part(P, 'ak_stock', tk); else if (s.st === 'akp') kit(P, 'st_74m', (x, y, f) => [x, y, -.026 + (f + .197) * .92]); else if (s.st === 'pt1') kit(P, 'st_pt1', (x, y, f) => [x, y, f - .02]);
+      else { P.add(Geo.cyl(.0135, .175, 0, -.018, -.112), an); P.add(Geo.box(.024, .036, .016, 0, -.022, -.032), an); stockAR(P, s, po, -.015, -.022); }
       hgF0 = .229; hgF1 = .392; muzzleF = .195 + bl.len; const d = muzzleF - .61; part(P, 'ak_front', tk, (x, y, f) => [x, y, f > .53 ? f + d : f]);
-      if (hg.st === 'quad') handguard(P, hg, hgF0, hgF1, railY, true); else part(P, 'ak_hg', wm(hg.st));
+      if (hg.st === 'quad') kit(P, 'hg_b10', (x, y, f) => [x, y, f + .228]); else if (hg.st === 'wood') { part(P, 'hg_aks', MAT.tAwd, (x, y, f) => [x, y, .2294 + (f - .2294) * 1.03]); P.add(Geo.box(.034, .03, .008, 0, -.005, .391, 0, .003), me); } else kit(P, 'hg_74m', (x, y, f) => [x, y, f + .152]);
       part(P, 'ak_rear', tk);
     } else {
     P.add(Geo.prof([[-.012, -.044], [-.012, -.008], [.21, -.008], [.21, -.036], [.17, -.047], [.02, -.047]], .031, 0, .0015), me);
@@ -221,12 +228,12 @@ function buildGun(b, lod = false) {
     const L = mz.id === 'mz_ak' ? .075 : mz.id === 'mz_brake' ? .07 : .046; P.add(Geo.lathe([[mr * .8, -.004], [mr, 0], [mr, L - .003], [mr - .002, L], [.0045, L], [.004, L - .015]], 0, 0, f), me); const n = mz.id === 'mz_bird' ? 1 : mz.id === 'mz_comp' ? 3 : 2; for (let i = 0; i < n; i++) { const ff = f + L * (n === 1 ? .6 : .35 + i * .5 / n); for (const s of [-1, 1]) P.add(Geo.box(.0015, mr * .9, n === 1 ? .024 : .008, s * mr * .99, 0, ff, 0, .0002), MAT.gInner); if (n === 1) P.add(Geo.box(mr * .5, .0015, .024, 0, mr * .99, ff, 0, .0002), MAT.gInner); } return f + L; };
   const mzEnd = addMz(); g.muzzleF = mzEnd;
   g.cases0 = w.plat === 'ak' && ASSETS.ok ? .17 : .125;
-  if (hg) { hgR = w.plat === 'ar' && ASSETS.ok && !w.smg && !w.big && hg.st === 'quad' ? .031 : hg.st === 'quad' ? .026 : hg.st === 'mlok' ? .021 : .025; }
+  if (hg) hgR = ASSETS.ok ? { quad: w.plat === 'ak' ? .027 : .028, dd: .027, mlok: .0245, poly: w.plat === 'ak' ? .0215 : .025, wood: .023 }[hg.st] : hg.st === 'quad' ? .026 : hg.st === 'mlok' ? .021 : .025;
   // поверхности цевья, на которые садятся модули: бок (x, y), низ, верх
-  const ak = w.plat === 'ak', q4 = hg?.st === 'quad', own = q4 && ASSETS.ok && !w.smg && !w.big && !ak;
-  const [sX, sY, bY, tY] = ak ? (q4 ? [.0246, -.01, -.0352, .0394] : ASSETS.ok ? [.015, -.011, -.0199, .0401] : [.0203, -.013, -.034, .031]) : own ? [.0305, 0, -.0308, .0305] : q4 ? [.0248, 0, -.0248, .0334] : hg?.st === 'mlok' ? [.0198, 0, -.0198, .0334] : [.024, 0, -.0238, .024];
+  const ak = w.plat === 'ak', q4 = hg?.st === 'quad', re = ASSETS.ok && hg?.st !== 'poly';
+  const [sX, sY, bY, tY] = ak ? (ASSETS.ok ? (q4 ? [.0195, 0, -.0265, .0449] : hg?.st === 'wood' ? [.0212, -.008, -.0228, .0432] : [.0193, -.008, -.0205, .0452]) : q4 ? [.0246, -.01, -.0352, .0394] : [.0203, -.013, -.034, .031]) : re ? (hg?.st === 'mlok' ? [.0248, 0, -.0243, .0334] : q4 && !w.big ? [.0266, 0, -.0276, .0298] : [.0258, 0, -.0266, .0298]) : q4 ? [.0248, 0, -.0248, .0334] : hg?.st === 'mlok' ? [.0198, 0, -.0198, .0334] : [.024, 0, -.0238, .024];
   // передняя рукоять
-  g.leftVert = false; if (w.plat === 'ak' && ASSETS.ok && hg?.st !== 'quad') { g.leftW = .0165; g.leftB = .008; }
+  g.leftVert = false;
   if (fg && fg.st) { const f = leftC[2] + .01, y = bY - .001; if (ASSETS.ok) { const md = (n, fn) => { for (const k of ASSETS.parts[n] || [n]) part(P, k, MAT[ASSETS.geo[k].userData.mat] || po, fn); }, y0 = bY - .0005;
     if (fg.st === 'vert' || fg.st === 'stub') { const q = fg.st === 'stub' ? .66 : 1; md('fg_vert', (X, Y, F) => [X, y0 + (Y > -.012 ? Y : -.012 + (Y + .012) * q), F + f]); g.leftVert = true; leftC = [0, y0 - (q < 1 ? .032 : .042), f]; }
     else if (fg.st === 'afg') { md('fg_afg', (X, Y, F) => [X, y0 + Y - .002, F + f]); g.leftB = (g.leftB || 0) + .014; }
@@ -236,6 +243,7 @@ function buildGun(b, lod = false) {
   g.tacPos = null;
   if (ta.light || ta.laser) { if (g.pistol) { P.add(Geo.box(.024, .02, .042, 0, -.04, .15), po); if (ta.light) { P.add(Geo.cyl(.011, .022, 0, -.041, .18, .0125), an); P.add(Geo.cyl(.0105, .001, 0, -.041, .1915), MAT.gGlass); } g.tacPos = [0, -.041, .192]; }
     else { const x = -(sX + (ta.light ? .012 : .0095)), f = hgF1 - .045; if (ta.id === 'tc_peq' && ak && iron) { const F0 = hgF1 + .055, bx = .012; P.add(Geo.box(.016, .014, .034, .007, 0, F0), an); if (ASSETS.ok) part(P, 'tc_peq', MAT.tPeq, (X, Y, F) => [bx + .003 + Y, -X, F + F0]); else P.add(Geo.box(.02, .044, .078, bx + .01, 0, F0), po); g.tacPos = [bx + .011, .012, F0 + .046]; }
+      else if (ASSETS.ok && ta.id === 'tc_peq' && iron && w.plat === 'ar') { /* сбоку, чтобы не закрывал мушку */ part(P, 'tc_peq', MAT.tPeq, (X, Y, F) => [sX + .0035 + Y, sY - X, F + f]); g.tacPos = [sX + .016, sY, f + .062]; if (!g.leftVert) leftC = [leftC[0], leftC[1], Math.max(hgF0 + .05, leftC[2] - .04)]; }
       else if (ASSETS.ok && ta.id === 'tc_peq') { const pY = Math.max(tY, .0305); if (tY < pY) P.add(Geo.box(.02, pY - tY + .008, .06, 0, (pY + tY - .006) / 2, f), an); part(P, 'tc_peq', MAT.tPeq, (X, Y, F) => [X, pY + .0035 + Y, F + f]); g.tacPos = [-.012, pY + .016, f + .062]; }
       else if (ASSETS.ok && ta.light) { part(P, 'tc_light', MAT.tLamp, (X, Y, F) => [-sX - LAMP - Y, sY + X, F + f]); g.tacPos = [-sX - LAMP, sY, f + .072]; }
       else if (ASSETS.ok) { part(P, 'tc_peq', MAT.tPeqB, (X, Y, F) => [-sX - .003 - Y * .72, sY + X * .72, F * .72 + f]); g.tacPos = [-sX - .014, sY + .006, f + .045]; }
@@ -254,8 +262,9 @@ function buildGun(b, lod = false) {
   Object.assign(g.anchors, { muzzle: [0, 0, muzzleF + .02], barrel: [0, 0, muzzleF - .04], handguard: [0, -.01, lerp(hgF0, hgF1, .3)], foregrip: [0, -.05, leftC[2]], tactical: g.tacPos || [0, 0, hgF1 - .02], optic: [0, axis, optF], mag: [0, g.magPos[1] - .09, g.magPos[2] + .01], grip: [0, -.09, .01], ammo: g.pistol ? [0, 0, .09] : [.0, .0, g.magPos[2] - .01] });
   g.cases = { x: .02, f: g.pistol ? .09 : g.cases0 }; return g;
 }
-function stockAR(P, s, po) {
-  if (s.st === 'ctr' || s.st === 'moe') { const mt = s.st === 'moe' ? MAT.gTan : po; P.add(Geo.prof([[-.075, .013], [-.205, .017], [-.222, .012], [-.228, -.1], [-.21, -.106], [-.196, -.09], [-.165, -.036], [-.08, -.03]], .036, 0, .006, [[[-.135, -.028], [-.17, -.028], [-.2, -.075], [-.2, -.03]]]), mt); P.add(Geo.box(.039, .02, .11, 0, .004, -.145, 0, .008), mt); P.add(Geo.prof([[-.224, .012], [-.234, .01], [-.24, -.1], [-.226, -.104]], .034, 0, .003), MAT.gPoly); }
+function stockAR(P, s, po, dy = 0, df = 0) {
+  if (ASSETS.ok) { if (s.st === 'ctr' || s.st === 'moe') kit(P, 'st_url', (x, y, f) => [x, y + dy + .001, f + df + .198], s.st === 'moe'); else if (s.st === 'prs') part(P, 'st_snp', MAT.tSnp, (x, y, f) => [x, y + dy + .001, Math.min(-.006, f + df)]); return; }
+  if (s.st === 'ctr' || s.st === 'moe' || s.st === 'pt1') { const mt = s.st === 'moe' ? MAT.gTan : po; P.add(Geo.prof([[-.075, .013], [-.205, .017], [-.222, .012], [-.228, -.1], [-.21, -.106], [-.196, -.09], [-.165, -.036], [-.08, -.03]], .036, 0, .006, [[[-.135, -.028], [-.17, -.028], [-.2, -.075], [-.2, -.03]]]), mt); P.add(Geo.box(.039, .02, .11, 0, .004, -.145, 0, .008), mt); P.add(Geo.prof([[-.224, .012], [-.234, .01], [-.24, -.1], [-.226, -.104]], .034, 0, .003), MAT.gPoly); }
   if (s.st === 'prs') { P.add(Geo.prof([[-.05, .012], [-.23, .02], [-.236, -.1], [-.2, -.108], [-.17, -.05], [-.06, -.032]], .038, 0, .006, [[[-.14, -.03], [-.19, -.03], [-.2, -.075], [-.17, -.045]]]), MAT.gTan); P.add(Geo.box(.032, .022, .1, 0, .022, -.15, 0, .006), MAT.gTan); P.add(Geo.box(.034, .128, .022, 0, -.042, -.243, 0, .005), po); P.add(Geo.cylX(.011, .042, 0, .008, -.215), MAT.gMetal); }
 }
 function handguard(P, hg, f0, f1, railY, ak) {

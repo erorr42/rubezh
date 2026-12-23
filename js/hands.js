@@ -29,15 +29,22 @@ class Arm {
   }
   /* предплечье от запястья к локтю; точка локтя — в системе родителя руки */
   aim(el) { const g = this.g, d = this._d ??= V3(), q = this._q ??= new THREE.Quaternion(); d.copy(el).sub(g.position).applyQuaternion(q.copy(g.quaternion).invert()).sub(this.wr).normalize(); const y = this._y ??= V3(0, 1, 0), a = Math.acos(clamp(d.y, -1, 1)); this.fore.quaternion.setFromUnitVectors(y, d); if (a > .75) this.fore.quaternion.slerp(this._i ??= new THREE.Quaternion(), 1 - (.75 + (a - .75) * .25) / a); }
+  /* рука целиком: плечо стоит на месте, локоть считается, кисть не выворачивается дальше lim. Возвращает точку локтя */
+  reach(S, pole, lim) {
+    const g = this.g, w = this._w ??= V3(), e = this._e ??= V3(), y = this._hy ??= V3(), f = this._hf ??= V3(), q = this._hq ??= new THREE.Quaternion(), c = this._hc ??= V3();
+    w.copy(this.wr).applyQuaternion(g.quaternion).add(g.position); c.copy(w).sub(S); const L = c.length(); if (L > .56) { c.multiplyScalar(.56 / L - 1); g.position.add(c); w.add(c); }
+    ik(S, c.copy(w), .3, .27, pole, e); y.set(0, 1, 0).applyQuaternion(g.quaternion); f.subVectors(e, w).normalize(); const a = Math.acos(clamp(y.dot(f), -1, 1)), A = lim + (1 - Math.exp(-Math.max(0, a - lim) * 1.2)) * .16;
+    if (a > lim) { y.cross(f).normalize(); q.setFromAxisAngle(y, a - A); g.quaternion.premultiply(q); g.position.copy(this.wr).applyQuaternion(g.quaternion).negate().add(w); } return e;
+  }
   put(m) { m.decompose(this.g.position, this.g.quaternion, this._s ??= V3()); }
 }
 
 /* ---- хват оружия ----
    Рукоять, которую держит рука, проходит через точку GP её ладони вдоль оси Z кисти. */
 const HG = {
-  pistol: { i: [.2, .5, .35], m: [.95, 1.12, .6], r: [1.0, 1.16, .62], p: [1.04, 1.2, .64], t: [.42, .12, 0, .25, .25] },
+  pistol: { i: [.2, .5, .35], m: [.95, 1.12, .6], r: [1.0, 1.16, .62], p: [1.04, 1.2, .64], t: [.92, .3, 0, .3, .3] },
   vert: { i: [.98, 1.12, .6], m: [1.02, 1.16, .62], r: [1.06, 1.2, .62], p: [1.1, 1.22, .64], t: [.5, .22, 0, .3, .35] },
-  under: { i: [.5, .78, .5], m: [.55, .82, .5], r: [.6, .84, .5], p: [.66, .86, .5], t: [-.1, -.12, 0, .1, .1] },
+  under: { i: [.5, .78, .5], m: [.55, .82, .5], r: [.6, .84, .5], p: [.66, .86, .5], t: [.35, -.3, -.4, .15, .1] },
   mag: { i: [.62, .95, .55], m: [.66, .98, .55], r: [.72, 1.0, .55], p: [.8, 1.02, .55], t: [.25, .1, 0, .2, .2] },
   wrap: { i: [.72, .9, .55], m: [.76, .92, .55], r: [.82, .95, .55], p: [.88, .98, .55], t: [.35, -.15, 0, .15, .15] },
 };
