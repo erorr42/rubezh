@@ -51,7 +51,7 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '9';
+const VER = location.hostname === 'localhost' ? Date.now() : '10';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
@@ -59,7 +59,7 @@ try {
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
   for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'maps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'knife', 'ui', 'net', 'duel', 'loot', 'credits', 'main'])
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER; s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); });
+    for (let i = 0; ; i++) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER + (i ? '&t=' + i : ''); s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); }); break; } catch (e) { if (i > 3) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); }
   SND.load(VER);
   await loadAssets(VER, k => msg('Загрузка моделей… ' + Math.round(k * 100) + '%'));
   msg('Подготовка материалов…'); await new Promise(r => setTimeout(r, 30)); await window.bootGame();

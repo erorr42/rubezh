@@ -18,13 +18,15 @@ const TEXM = { tEo: 'eo:cnr', tAcog: 'acog:cr', tNf: 'nf:cnr', tPso: 'pso:cnr', 
 const TEXP = { tUaz: 'uaz:cnr', tGaz: 'gaz:cnr', tMos: 'mos:cnr', tBr1: 'br1:cnr', tBr2: 'br2:cnr', tRock1: 'rock1:cn', tRock2: 'rock2:cn', tSandbag: 'sandbag:cn', tBarrelR: 'barrel:cnr', tStoveR: 'stove:cnr', tDeskR: 'desk:cnr', tCanR: 'can:cnr', tBox: 'box:cn', tBarrier: 'barrier:cn', tMcrate: 'mcrate:cn', tTyre: 'tyre:cn', tCab: 'cab:cn', tChair: 'chair:cn', tTable: 'table:cn', tShelf: 'shelf:cn', tSofa: 'sofa:cn', tRack: 'rack:cn', tTv: 'tv:cn', tBag: 'bag:cn', tBed: 'bed:cn', tBucket: 'bucket:cn', tWcrate: 'wcrate:cn' };
 const texFiles = T => Object.values(T).flatMap(v => { const [f, k] = v.split(':'); return [...k].map(c => f + '_' + c); });
 function texMats(T, o = {}) { for (const k in T) { const [f, m] = T[k].split(':'), t = ASSETS.tex, r = m.includes('r') ? t[f + '_r'] : null; MAT[k] = new THREE.MeshStandardMaterial({ map: t[f + '_c'], normalMap: m.includes('n') ? t[f + '_n'] : null, roughnessMap: r, metalnessMap: r, roughness: r ? 1 : .85, metalness: r ? 1 : 0, envMapIntensity: 1.15, ...o }); MAT[k].name = k; } }
+/* Хостинг иногда отвечает ошибкой 503: пробуем ещё, с паузой. f получает номер попытки */
+async function retry(f, n = 5) { for (let i = 0; ; i++) try { return await f(i); } catch (e) { if (i >= n - 1) throw e; await new Promise(r => setTimeout(r, 400 * 2 ** i * (.7 + Math.random() * .6))); } }
 async function getFiles(n, ver, say) {
-  const A = ASSETS, url = f => 'assets/' + f + '?v=' + ver, L = new THREE.TextureLoader(); let k = 0;
-  await Promise.all(n.map(async f => {
-    if (f.endsWith('.bin')) { const r = await fetch(url(f)); if (!r.ok) throw new Error(f + ': ' + r.status); Object.assign(A.geo, parseBin(await r.arrayBuffer())); }
-    else { const t = await L.loadAsync(url(f + '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; A.tex[f] = t; }
+  const A = ASSETS, url = (f, i) => 'assets/' + f + '?v=' + ver + (i ? '&t=' + i : ''), L = new THREE.TextureLoader(); let k = 0;
+  const one = async f => {
+    if (f.endsWith('.bin')) { const b = await retry(async i => { const r = await fetch(url(f, i)); if (!r.ok) throw new Error(f + ': ' + r.status); return r.arrayBuffer(); }); Object.assign(A.geo, parseBin(b)); }
+    else { const t = await retry(i => L.loadAsync(url(f + '.webp', i))); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; A.tex[f] = t; }
     say?.(++k / n.length);
-  }));
+  }, q = n.slice(); await Promise.all(Array.from({ length: 12 }, async () => { while (q.length) await one(q.shift()); }));
 }
 async function loadAssets(ver, say) {
   const A = ASSETS, n = ['soldier.bin', 'guns.bin', 'mods.bin', 'knives.bin', 'hands.bin', 'fir.bin', 'leaf.bin', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'brick_c', 'brick_n', 'sheet_c', 'sheet_n', 'wood_c', 'wood_n', 'asphalt_c', 'asphalt_n', 'grass_c', 'grass_n', 'dirt_c', 'dirt_n', 'rust_c', 'rust_n', 'bark_c', 'bark_n', 'grass2_c', 'bark2_c', 'bark2_n', 'fir_c', 'leaf_c', 'tuft_c', 'soldier_c', 'soldier_n', 'ak_c', 'ak_n', 'ak_r', 'm4_c', 'm4_n', 'm4_r', 'nade_c', 'nade_n', 'nade_r', ...texFiles(TEXM)];
