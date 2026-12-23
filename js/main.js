@@ -44,7 +44,7 @@ const G = window.G = {
     c.layers.set(0); c.near = .06; c.updateProjectionMatrix(); r.render(s, c); r.autoClear = false; r.clearDepth(); c.layers.set(1); c.near = .008; c.updateProjectionMatrix(); r.render(s, c); c.layers.set(0); r.autoClear = true;
     const f = V3(0, 0, -1).applyQuaternion(c.quaternion), u = V3(0, 1, 0).applyQuaternion(c.quaternion); if (SND.ctx) SND.listener(c.position, f, u, P.indoor);
   },
-  frame(now) { requestAnimationFrame(t => this.frame(t)); if (this.manual) return; const dt = Math.min(.05, (now - (this.last || now)) / 1000); this.last = now; if (this.on) { if (!this.paused || Net.live) { this.step(dt); if (this.on) { this.ui.tick(dt); this.draw(dt); } } } else if (!$('menu').hidden) Armory.frame(dt); },
+  frame(now) { requestAnimationFrame(t => this.frame(t)); if (this.manual) return; const dt = clamp((now - (this.last || now)) / 1000, 0, .05); this.last = now; if (this.on) { if (!this.paused || Net.live) { this.step(dt); if (this.on) { this.ui.tick(dt); this.draw(dt); } } } else if (!$('menu').hidden) Armory.frame(dt); },
 };
 
 function bindInput() {

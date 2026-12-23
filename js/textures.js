@@ -1,5 +1,5 @@
 'use strict';
-/* Процедурные текстуры: альбедо + нормали из карты высот. Внешних файлов нет. */
+/* Процедурные текстуры: альбедо + нормали из карты высот. Если загружены снимки из assets/, стены и земля берутся из них. */
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -39,19 +39,19 @@ const setc = (o, r, g, b, m = 1) => { o.r = r * m; o.g = g * m; o.b = b * m; };
 function buildMaterials(q) {
   const S = q === 'low' ? 256 : 512;
   const std = (t, o) => new THREE.MeshStandardMaterial({ ...t, roughness: .9, metalness: 0, ...o });
-  const T = TEX;
-  T.concrete = genTex(S, (u, v, o) => { const a = fbm(u, v, 4, 6, 1), b = fbm(u, v, 32, 3, 9), st = smooth(.55, .8, fbm(u, v * .25, 8, 4, 21)); const cr = Math.abs(fbm(u, v, 5, 5, 33) - .5) < .006 ? .45 : 0; const m = .42 + a * .28 + (b - .5) * .16 - st * .13 - cr * .3; setc(o, 1, .975, .93, m); o.h = b * .35 + a * .25 - cr; }, 1.2);
-  T.plaster = genTex(S, (u, v, o) => { const a = fbm(u, v, 3, 6, 41), d = fbm(u, v, 40, 3, 43), chip = smooth(.6, .625, fbm(u, v, 6, 5, 47)); const m = .62 + a * .22 + (d - .5) * .1; if (chip > .5) { const row = Math.floor(v * 16), bx = (u * 8 + (row % 2) * .5) % 1, by = (v * 16) % 1; const mort = bx < .05 || by < .1; const n = .7 + d * .5; if (mort) setc(o, .5, .47, .43, n); else setc(o, .46, .25, .19, n); o.h = -.8 + (mort ? -.2 : 0) + d * .2; } else { setc(o, 1, .95, .82, m); o.h = d * .2; } }, 1.4);
-  T.brick = genTex(S, (u, v, o) => { const row = Math.floor(v * 16), ux = u * 8 + (row % 2) * .5, bi = Math.floor(ux) % 8, bx = ux % 1, by = (v * 16) % 1, d = fbm(u, v, 32, 4, 5), a = fbm(u, v, 3, 4, 8), e = Math.min(Math.min(bx, 1 - bx) * 2, Math.min(by, 1 - by)); const t = _h(bi, row, 3); if (e < .07 + d * .04) { setc(o, .55, .52, .47, .6 + d * .45); o.h = 0; } else { const m = .62 + t * .38 + (d - .5) * .4 + (a - .5) * .4; setc(o, .56, .3, .225, m); o.h = .6 + d * .4; } }, 1.5);
-  T.sheet = genTex(256, (u, v, o) => { const w = Math.sin(u * Math.PI * 2 * 5), a = fbm(u, v, 4, 5, 61), r = smooth(.56, .72, fbm(u, v * .5, 6, 5, 67)); const m = .72 + a * .3; setc(o, lerp(1, .5, r), lerp(1, .29, r), lerp(1, .18, r), m); o.h = clamp(w * 1.6, -1, 1) * 1.6 + r * .1; }, 1.7);
-  T.wood = genTex(S, (u, v, o) => { const pl = Math.floor(u * 6), pu = (u * 6) % 1, t = _h(pl, 3, 5), g = fbm(u * 1, v * .08 + t, 48, 4, 71), g2 = fbm(u, v, 5, 4, 73); const gap = pu < .03 || pu > .97; const m = (.62 + t * .35) * (.6 + g * .8) * (.8 + g2 * .4); setc(o, .6, .45, .31, gap ? .15 : m); o.h = gap ? -.9 : g * .5; }, 1.3);
-  T.asphalt = genTex(S, (u, v, o) => { const g = fbm(u, v, 90, 2, 81), a = fbm(u, v, 4, 5, 83), c = Math.abs(fbm(u, v, 4, 6, 87) - .5) < .008; const m = .19 + g * .13 + (a - .5) * .1; setc(o, 1, .99, .96, c ? .08 : m); o.h = c ? -.8 : g * .7; }, 1.2);
-  T.grass = genTex(S, (u, v, o) => { const f = fbm(u * 1, v * .35, 80, 3, 91), g = fbm(u, v, 60, 3, 95), a = fbm(u, v, 5, 5, 97); const m = .45 + f * .55 + (g - .5) * .5; setc(o, lerp(.235, .37, a), lerp(.27, .325, a), lerp(.115, .19, a), m * 1.05); o.h = f * .8 + g * .5; }, 1.6);
-  T.dirt = genTex(S, (u, v, o) => { const a = fbm(u, v, 5, 6, 101), g = fbm(u, v, 60, 3, 103), st = smooth(.68, .74, fbm(u, v, 40, 2, 107)); const m = .55 + a * .5 + (g - .5) * .35 + st * .25; setc(o, .41, .335, .25, m); o.h = g * .6 + st * .8 + a * .4; }, 1.5);
+  const T = TEX, photo = n => ASSETS.ok && { map: ASSETS.tex[n + '_c'], normalMap: ASSETS.tex[n + '_n'] };
+  T.concrete = photo('concrete') || genTex(S, (u, v, o) => { const a = fbm(u, v, 4, 6, 1), b = fbm(u, v, 32, 3, 9), st = smooth(.55, .8, fbm(u, v * .25, 8, 4, 21)); const cr = Math.abs(fbm(u, v, 5, 5, 33) - .5) < .006 ? .45 : 0; const m = .42 + a * .28 + (b - .5) * .16 - st * .13 - cr * .3; setc(o, 1, .975, .93, m); o.h = b * .35 + a * .25 - cr; }, 1.2);
+  T.plaster = photo('plaster') || genTex(S, (u, v, o) => { const a = fbm(u, v, 3, 6, 41), d = fbm(u, v, 40, 3, 43), chip = smooth(.6, .625, fbm(u, v, 6, 5, 47)); const m = .62 + a * .22 + (d - .5) * .1; if (chip > .5) { const row = Math.floor(v * 16), bx = (u * 8 + (row % 2) * .5) % 1, by = (v * 16) % 1; const mort = bx < .05 || by < .1; const n = .7 + d * .5; if (mort) setc(o, .5, .47, .43, n); else setc(o, .46, .25, .19, n); o.h = -.8 + (mort ? -.2 : 0) + d * .2; } else { setc(o, 1, .95, .82, m); o.h = d * .2; } }, 1.4);
+  T.brick = photo('brick') || genTex(S, (u, v, o) => { const row = Math.floor(v * 16), ux = u * 8 + (row % 2) * .5, bi = Math.floor(ux) % 8, bx = ux % 1, by = (v * 16) % 1, d = fbm(u, v, 32, 4, 5), a = fbm(u, v, 3, 4, 8), e = Math.min(Math.min(bx, 1 - bx) * 2, Math.min(by, 1 - by)); const t = _h(bi, row, 3); if (e < .07 + d * .04) { setc(o, .55, .52, .47, .6 + d * .45); o.h = 0; } else { const m = .62 + t * .38 + (d - .5) * .4 + (a - .5) * .4; setc(o, .56, .3, .225, m); o.h = .6 + d * .4; } }, 1.5);
+  T.sheet = photo('sheet') || genTex(256, (u, v, o) => { const w = Math.sin(u * Math.PI * 2 * 5), a = fbm(u, v, 4, 5, 61), r = smooth(.56, .72, fbm(u, v * .5, 6, 5, 67)); const m = .72 + a * .3; setc(o, lerp(1, .5, r), lerp(1, .29, r), lerp(1, .18, r), m); o.h = clamp(w * 1.6, -1, 1) * 1.6 + r * .1; }, 1.7);
+  T.wood = photo('wood') || genTex(S, (u, v, o) => { const pl = Math.floor(u * 6), pu = (u * 6) % 1, t = _h(pl, 3, 5), g = fbm(u * 1, v * .08 + t, 48, 4, 71), g2 = fbm(u, v, 5, 4, 73); const gap = pu < .03 || pu > .97; const m = (.62 + t * .35) * (.6 + g * .8) * (.8 + g2 * .4); setc(o, .6, .45, .31, gap ? .15 : m); o.h = gap ? -.9 : g * .5; }, 1.3);
+  T.asphalt = photo('asphalt') || genTex(S, (u, v, o) => { const g = fbm(u, v, 90, 2, 81), a = fbm(u, v, 4, 5, 83), c = Math.abs(fbm(u, v, 4, 6, 87) - .5) < .008; const m = .19 + g * .13 + (a - .5) * .1; setc(o, 1, .99, .96, c ? .08 : m); o.h = c ? -.8 : g * .7; }, 1.2);
+  T.grass = photo('grass') || genTex(S, (u, v, o) => { const f = fbm(u * 1, v * .35, 80, 3, 91), g = fbm(u, v, 60, 3, 95), a = fbm(u, v, 5, 5, 97); const m = .45 + f * .55 + (g - .5) * .5; setc(o, lerp(.235, .37, a), lerp(.27, .325, a), lerp(.115, .19, a), m * 1.05); o.h = f * .8 + g * .5; }, 1.6);
+  T.dirt = photo('dirt') || genTex(S, (u, v, o) => { const a = fbm(u, v, 5, 6, 101), g = fbm(u, v, 60, 3, 103), st = smooth(.68, .74, fbm(u, v, 40, 2, 107)); const m = .55 + a * .5 + (g - .5) * .35 + st * .25; setc(o, .41, .335, .25, m); o.h = g * .6 + st * .8 + a * .4; }, 1.5);
   T.metal = genTex(256, (u, v, o) => { const a = fbm(u, v, 4, 5, 111), g = fbm(u, v, 64, 2, 113), r = smooth(.6, .75, fbm(u, v, 5, 6, 117)); setc(o, lerp(1, .55, r), lerp(1, .33, r), lerp(1, .2, r), .72 + a * .3 + (g - .5) * .1); o.h = g * .2 + r * .4; }, .8);
-  T.rust = genTex(256, (u, v, o) => { const a = fbm(u, v, 5, 6, 121), g = fbm(u, v, 40, 3, 123); setc(o, .43, .24, .14, .5 + a * .7 + (g - .5) * .4); o.h = a + g * .6; }, 1.4);
+  T.rust = photo('rust') || genTex(256, (u, v, o) => { const a = fbm(u, v, 5, 6, 121), g = fbm(u, v, 40, 3, 123); setc(o, .43, .24, .14, .5 + a * .7 + (g - .5) * .4); o.h = a + g * .6; }, 1.4);
   T.sand = genTex(256, (u, v, o) => { const w = (Math.sin(u * 402) * Math.sin(v * 402)) * .5 + .5, a = fbm(u, v, 5, 5, 131); setc(o, .55, .48, .35, .6 + a * .5 + w * .12); o.h = w * .4 + a; }, 1.2);
-  T.bark = genTex(256, (u, v, o) => { const g = fbm(u, v * .2, 16, 5, 141), a = fbm(u, v, 5, 4, 143); setc(o, .36, .27, .2, .35 + g * .9 + (a - .5) * .4); o.h = g * 2; }, 1.6);
+  T.bark = photo('bark') || genTex(256, (u, v, o) => { const g = fbm(u, v * .2, 16, 5, 141), a = fbm(u, v, 5, 4, 143); setc(o, .36, .27, .2, .35 + g * .9 + (a - .5) * .4); o.h = g * 2; }, 1.6);
   T.fabric = genTex(256, (u, v, o) => { const w = Math.sin(u * 640) * .5 + Math.sin(v * 640) * .5, f = fbm(u, v, 6, 4, 151); setc(o, 1, 1, 1, .8 + w * .06 + (f - .5) * .35); o.h = f * 2.2 + w * .15; }, 1.1);
   T.gun = genTex(256, (u, v, o) => { const g = fbm(u, v, 80, 2, 161), a = fbm(u, v, 6, 5, 163), s = smooth(.7, .73, fbm(u, v * .15, 50, 2, 165)); setc(o, 1, 1, 1, .8 + a * .22 + g * .08 + s * .15); o.h = g * .35; }, .7);
   T.gwood = genTex(256, (u, v, o) => { const g = fbm(u * .12, v, 40, 5, 171), a = fbm(u, v, 3, 3, 173); setc(o, .47, .235, .105, .45 + g * .85 + (a - .5) * .3); o.h = g * .3; }, .6);
@@ -59,7 +59,7 @@ function buildMaterials(q) {
   const V = { vertexColors: true };
   Object.assign(MAT, {
     concrete: std(T.concrete, V), plaster: std(T.plaster, V), brick: std(T.brick, V), sheet: std(T.sheet, { ...V, metalness: .35, roughness: .62 }), wood: std(T.wood, V),
-    asphalt: std(T.asphalt, V), dirt: std(T.dirt, V), metal: std(T.metal, { ...V, metalness: .55, roughness: .55 }), rust: std(T.rust, { ...V, metalness: .3, roughness: .85 }), sand: std(T.sand, V), bark: std(T.bark, V),
+    asphalt: std(T.asphalt, V), dirt: std(T.dirt, V), metal: std(T.metal, { ...V, metalness: .55, roughness: .55 }), rust: std(T.rust, { ...V, color: ASSETS.ok ? 0x9c7a66 : 0xffffff, metalness: .3, roughness: .85 }), sand: std(T.sand, { ...V, color: ASSETS.ok ? 0xb4b9c0 : 0xffffff }), bark: std(T.bark, V),
     glass: new THREE.MeshStandardMaterial({ color: 0x1a2226, roughness: .08, metalness: .2, envMapIntensity: 1.4 }),
     fabric: std(T.fabric, { ...V, roughness: .95 }),
     skin: std(T.fabric, { ...V, roughness: .65 }),
@@ -70,6 +70,8 @@ function buildMaterials(q) {
     glove: std(T.fabric, { color: 0x2f3129, roughness: .9 }), sleeve: std(T.fabric, { color: 0x575a45, roughness: .95 }),
     laser: new THREE.MeshBasicMaterial({ color: 0xff2010 }),
   });
+  if (ASSETS.ok) { MAT.tArm = new THREE.MeshStandardMaterial({ map: ASSETS.tex.arm_c, normalMap: ASSETS.tex.arm_n, roughness: .92 }); MAT.glove.color.set(0x43443a); }
+  if (ASSETS.ok) { MAT.fir = std(photo('bark')); MAT.trunk = std(photo('bark2')); }
   if (ASSETS.ok) for (const [k, n] of [['tM4', 'm4'], ['tAK', 'ak'], ['tNade', 'nade']]) MAT[k] = new THREE.MeshStandardMaterial({ map: ASSETS.tex[n + '_c'], normalMap: ASSETS.tex[n + '_n'], roughnessMap: ASSETS.tex[n + '_r'], metalnessMap: ASSETS.tex[n + '_r'], roughness: 1, metalness: .65 });
   for (const k in MAT) { MAT[k].name = k; if (/^g[A-Z]/.test(k)) MAT[k].normalScale?.setScalar(.3); if (MAT[k].isMeshStandardMaterial && k !== 'glass') MAT[k].envMapIntensity = /^t[A-Z]/.test(k) ? 1.15 : 1.7; }
 }

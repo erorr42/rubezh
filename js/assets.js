@@ -14,11 +14,11 @@ function parseBin(buf) {
   return out;
 }
 async function loadAssets(ver, say) {
-  const A = ASSETS, n = ['soldier.bin', 'guns.bin', 'soldier_c', 'soldier_n', 'ak_c', 'ak_n', 'ak_r', 'm4_c', 'm4_n', 'm4_r', 'nade_c', 'nade_n', 'nade_r']; let k = 0; const url = f => 'assets/' + f + '?v=' + ver, L = new THREE.TextureLoader();
+  const A = ASSETS, n = ['soldier.bin', 'guns.bin', 'arm.bin', 'fir.bin', 'leaf.bin', 'concrete_c', 'concrete_n', 'plaster_c', 'plaster_n', 'brick_c', 'brick_n', 'sheet_c', 'sheet_n', 'wood_c', 'wood_n', 'asphalt_c', 'asphalt_n', 'grass_c', 'grass_n', 'dirt_c', 'dirt_n', 'rust_c', 'rust_n', 'bark_c', 'bark_n', 'grass2_c', 'bark2_c', 'bark2_n', 'fir_c', 'leaf_c', 'tuft_c', 'arm_c', 'arm_n', 'soldier_c', 'soldier_n', 'ak_c', 'ak_n', 'ak_r', 'm4_c', 'm4_n', 'm4_r', 'nade_c', 'nade_n', 'nade_r']; let k = 0; const url = f => 'assets/' + f + '?v=' + ver, L = new THREE.TextureLoader();
   try {
     await Promise.all(n.map(async f => {
       if (f.endsWith('.bin')) { const r = await fetch(url(f)); if (!r.ok) throw new Error(f + ': ' + r.status); Object.assign(A.geo, parseBin(await r.arrayBuffer())); }
-      else { const t = await L.loadAsync(url(f + '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (f.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; A.tex[f] = t; }
+      else { const t = await L.loadAsync(url(f + '.webp')); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c')) t.colorSpace = THREE.SRGBColorSpace; A.tex[f] = t; }
       say(++k / n.length);
     })); A.ok = true;
   } catch (e) { console.warn('Модели не загрузились, беру запасные.', e); A.ok = false; }
