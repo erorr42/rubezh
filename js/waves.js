@@ -11,7 +11,7 @@ const Waves = {
   /* место у дома, чтобы бойцы не стояли друг в друге */
   spot(i = 0) { const [x, z] = this.C; return G.W.randFree(x + (i % 2 ? 1.5 : -1.5), z + (i > 1 ? 1.5 : -1.5), 1.6); },
   init() {
-    this.ph = 'rest'; this.n = 0; this.t = 20; this.q = 0; this.lf = 0; this.end = 0; this.dead = 0; this.lt = 0; this.dir = null; const [x, z] = this.C, W = G.W, q = W.cpos(W.snap(x - 1, z + 1));
+    this.ph = 'rest'; this.n = 0; this.t = 20; this.q = 0; this.lf = 0; this.end = 0; this.dead = 0; this.lt = 0; this.dir = null; this.flood(); const [x, z] = this.C, W = G.W, q = W.cpos(W.snap(x - 1, z + 1));
     G.item('sup', [q[0], W.floor(q[0], q[1], W.h(q[0], q[1]) + .4).y, q[1], .5]); this.sup = G.items[G.items.length - 1]; this.big('Оборона', 'Удержите дом. Первая волна через 20 с');
   },
   big(a, b = '', T = 4) { $('cdn').innerHTML = a ? `<b>${esc(a)}</b><span>${esc(b)}</span>` : ''; this.bt = T; },
@@ -26,14 +26,18 @@ const Waves = {
   held() { return this.ph === 'fight' || this.ph === 'lost' ? Math.max(0, this.n - 1) : this.n; },
   /* сколько бойцов в волне: растёт с номером и числом игроков */
   size(n, p) { return Math.min(40, Math.round((3 + n * 1.3) * (.65 + .35 * p))); },
-  start() { this.n++; this.q = this.size(this.n, this.squad().length); this.lf = this.q; const a = rnd(6.283), k = this.n < 3 ? 1 : this.n < 7 ? 2 : 3; this.from = Array.from({ length: k }, (_, i) => a + i * 6.283 / k + rnd(-.4, .4)); const N = ['с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада', 'с севера', 'с северо-востока']; this.dir = k < 3 ? this.from.map(a => N[(Math.round(a / .7854) % 8 + 8) % 8]).filter((v, i, L) => L.indexOf(v) === i).join(' и ') : 'со всех сторон'; this.st = 0; this.phase('fight'); this.send(); },
+  start() { this.n++; this.q = this.size(this.n, this.squad().length); this.lf = this.q; const a = rnd(6.283), k = this.n < 3 ? 1 : this.n < 7 ? 2 : 3; this.miss = 0; /* только стороны, откуда можно дойти */ this.from = Array.from({ length: k }, (_, i) => { const b = a + i * 6.283 / k; for (let j = 0; j < 16; j++) { const c = b + (j + 1 >> 1) * (j % 2 ? .39 : -.39) + rnd(-.2, .2); if (this.place([c])) return c; } return b; }); const N = ['с востока', 'с юго-востока', 'с юга', 'с юго-запада', 'с запада', 'с северо-запада', 'с севера', 'с северо-востока']; this.dir = k < 3 ? this.from.map(a => N[(Math.round(a / .7854) % 8 + 8) % 8]).filter((v, i, L) => L.indexOf(v) === i).join(' и ') : 'со всех сторон'; this.st = 0; this.phase('fight'); this.send(); },
   /* один боец за пределами видимости отряда */
+  /* сколько клеток идти до дома от каждой точки карты; 0 — не дойти */
+  flood() { const W = G.W, n = W.nn, D = this.way = new Uint16Array(n * n), a = W.snap(...this.C); if (a < 0) return; const Q = new Int32Array(n * n); let i = 0, e = 1; Q[0] = a; D[a] = 1; while (i < e) { const k = Q[i++]; for (const d of [1, -1, n, -n]) { const q = k + d; if (W.reach[q] && !D[q]) { D[q] = D[k] + 1; Q[e++] = q; } } } },
+  place(from) {
+    const W = G.W, eyes = this.squad().filter(a => !a.dead).map(a => a.rig.j[J.head]); for (let i = 0; i < 24; i++) { const a = pick(from) + rnd(-.35, .35), r = rnd(62, 88) * (i > 14 ? 1.15 : 1), x = clamp(this.C[0] + Math.cos(a) * r, -126, 126), z = clamp(this.C[1] + Math.sin(a) * r, -126, 126), q = W.randFree(x, z, 5), p = V3(q[0], W.h(q[0], q[1]) + 1.6, q[1]); if (!W.free(q[0], q[1]) || eyes.some(e => p.distanceTo(e) < 38 || (i < 16 && p.distanceTo(e) < 70 && W.los(e, p)))) continue; const d = this.way[W.cell(q[0], q[1])]; if (!d || d > 230) continue; return q; } return null;
+  },
   spawn() {
-    const W = G.W, eyes = this.squad().filter(a => !a.dead).map(a => a.rig.j[J.head]); for (let i = 0; i < 24; i++) { const a = pick(this.from) + rnd(-.35, .35), r = rnd(62, 88) * (i > 14 ? 1.15 : 1), x = clamp(this.C[0] + Math.cos(a) * r, -126, 126), z = clamp(this.C[1] + Math.sin(a) * r, -126, 126), q = W.randFree(x, z, 5), p = V3(q[0], W.h(q[0], q[1]) + 1.6, q[1]); if (!W.free(q[0], q[1]) || eyes.some(e => p.distanceTo(e) < 38 || (i < 16 && p.distanceTo(e) < 70 && W.los(e, p)))) continue; if (!W.path(q[0], q[1], ...this.C)) continue;
-      const b = new Bot(G, Math.random() < clamp((this.n - 1) * .09, 0, .7) ? 'pmc' : 'scav', q[0], q[1], i); b.siege = true; b.wait = rnd(1.5); G.actors.push(b); Net.addBot(b); return true; } return false;
+    const q = this.place(this.from); if (!q) { if (++this.miss > 2) { this.miss = 0; this.from.push(rnd(6.283)); } return false; } this.miss = 0; const b = new Bot(G, Math.random() < clamp((this.n - 1) * .09, 0, .7) ? 'pmc' : 'scav', q[0], q[1], Math.random() * 24 | 0); b.siege = true; b.wait = rnd(1.5); G.actors.push(b); Net.addBot(b); return true;
   },
   /* куда идёт боец: к ближайшему живому игроку */
-  goal(b) { let g = null, d = 1e9; for (const a of this.squad()) { if (a.dead) continue; const q = a.pos.distanceTo(b.pos); if (q < d) { d = q; g = a.pos; } } const [x, z] = g ? [g.x, g.z] : this.C; return [...G.W.randFree(x, z, d > 40 ? 12 : 6), d > 34]; },
+  goal(b) { let g = null, d = 1e9; for (const a of this.squad()) { if (a.dead) continue; const q = a.pos.distanceTo(b.pos); if (q < d) { d = q; g = a.pos; } } const [x, z] = g ? [g.x, g.z] : this.C; /* издалека идём к дому по карте расстояний, отрезками */ const W = G.W, n = W.nn, D = this.way; let k = W.cell(b.pos.x, b.pos.z); if (!D[k]) k = Math.max(0, W.snap(b.pos.x, b.pos.z)); if (D[k] > 55 && Math.hypot(x - this.C[0], z - this.C[1]) < 40) { for (let i = rnd(28, 40) | 0; i > 0; i--) { let q = k; for (const e of Math.random() < .5 ? [1, n, -1, -n] : [-n, -1, n, 1]) if (D[k + e] && D[k + e] < D[q]) q = k + e; k = q; } return [...W.cpos(k), true, 1]; } return [...G.W.randFree(x, z, d > 40 ? 12 : 6), d > 34]; },
   tick(dt) {
     this.t -= dt; this.lt += dt; if (this.bt > 0 && (this.bt -= dt) <= 0 && this.ph !== 'win' && this.ph !== 'lost') this.big(''); if (this.end > 0) { if ((this.end -= dt) <= 0) G.finish('waves'); return; }
     if (this.ph === 'rest' && this.t <= 5 && this.t > 0 && Math.ceil(this.t) !== this.cs) { this.cs = Math.ceil(this.t); this.big(this.cs, 'Волна ' + (this.n + 1), 1.1); SND.click('ui'); } if (this.ph === 'rest' && this.t > 5) this.cs = 0;

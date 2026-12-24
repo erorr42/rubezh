@@ -80,6 +80,7 @@
 | Звуки | Источник |
 |---|---|
 | Выстрелы: AK-47, AR-15, винтовка Мосина (для 7.62x51 и 7.62x54R), дробовики Mossberg 190 и Benelli Nova, Walther PPQ, Tikka T3 (взрыв) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) |
+| Выстрелы с глушителем: 9 мм (SIG P226), 5.56 и 5.45, 7.62x39, 7.62x51 и 7.62x54R | Freesound [828790](https://freesound.org/s/828790/), [182815](https://freesound.org/s/182815/), [184360](https://freesound.org/s/184360/) |
 | Гильзы | Freesound [210102](https://freesound.org/s/210102/), [205126](https://freesound.org/s/205126/) |
 | Шаги по траве и камню | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
 | Шаги по грунту | [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps), Corsica_S |
@@ -89,4 +90,4 @@
 | Перезарядка, затвор, щелчки | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Handgun Reload](https://opengameart.org/content/handgun-reload-sound-effect), [Equipment Clicks III](https://opengameart.org/content/equipment-clicks-iii) |
 | Помпа и патроны дробовика, затвор СВ-98 | Freesound [755495](https://freesound.org/s/755495/), [370344](https://freesound.org/s/370344/), [882671](https://freesound.org/s/882671/), [267895](https://freesound.org/s/267895/) |
 
-Выстрел с глушителем и 5.45x39 сделаны обработкой этих же записей.
+5.45x39 без глушителя сделан обработкой записи AR-15.
