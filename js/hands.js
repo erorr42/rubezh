@@ -36,6 +36,17 @@ class Arm {
     ik(S, c.copy(w), .3, .27, pole, e); y.set(0, 1, 0).applyQuaternion(g.quaternion); f.subVectors(e, w).normalize(); const a = Math.acos(clamp(y.dot(f), -1, 1)), A = lim + (1 - Math.exp(-Math.max(0, a - lim) * 1.2)) * .16;
     if (a > lim) { y.cross(f).normalize(); q.setFromAxisAngle(y, a - A); g.quaternion.premultiply(q); g.position.copy(this.wr).applyQuaternion(g.quaternion).negate().add(w); } return e;
   }
+  /* вся рука ведёт кисть: точка off кисти встаёт в T, кисть продолжает предплечье и гнётся не больше lim.
+     q0 — желаемый поворот: ось Y — куда уходит предплечье, ось Z — большой палец. S — плечо, pole — куда смотрит локоть. */
+  solve(T, q0, S, pole, lim, off) {
+    const g = this.g, q = g.quaternion, y0 = (this._y0 ??= V3()).set(0, 1, 0).applyQuaternion(q0), th = (this._th ??= V3()).set(0, 0, 1).applyQuaternion(q0), w = this._w ??= V3(), e = this._e ??= V3(), f = this._hf ??= V3(), c = this._hc ??= V3(), y = this._hy ??= V3(), z = this._hz ??= V3(), M = this._hm ??= new THREE.Matrix4(), wr = (this._wo ??= V3()).copy(this.wr); if (off) wr.sub(off); q.copy(q0);
+    for (let i = 0; i < 7; i++) {
+      w.copy(wr).applyQuaternion(q).add(T); c.subVectors(w, S); const L = c.length(); if (L > .56) w.addScaledVector(c, .56 / L - 1); ik(S, w, .3, .27, pole, e); f.subVectors(e, w).normalize();
+      const a = Math.acos(clamp(y0.dot(f), -1, 1)); if (a <= lim) y.copy(y0); else { const s = Math.sin(a) || 1; y.copy(f).multiplyScalar(Math.sin(a - lim) / s).addScaledVector(y0, Math.sin(lim) / s).normalize(); }
+      z.copy(th).addScaledVector(y, -th.dot(y)).normalize(); q.setFromRotationMatrix(M.makeBasis(c.crossVectors(y, z), y, z));
+    }
+    g.position.copy(this.wr).applyQuaternion(q).negate().add(w); this.aim(e); return e;
+  }
   put(m) { m.decompose(this.g.position, this.g.quaternion, this._s ??= V3()); }
 }
 

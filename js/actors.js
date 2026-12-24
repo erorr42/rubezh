@@ -21,6 +21,9 @@ const _a = V3(), _b = V3(), _c = V3(), _d = V3(), _m = null;
 /* двухзвенная IK: возвращает колено/локоть */
 function ik(A, B, l1, l2, pole, out) { _a.subVectors(B, A); let d = _a.length(); const mx = (l1 + l2) * .999; if (d > mx) { B.copy(A).addScaledVector(_a, mx / d); d = mx; } _a.normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); _b.copy(pole).addScaledVector(_a, -pole.dot(_a)).normalize(); return out.copy(A).addScaledVector(_a, x).addScaledVector(_b, h); }
 
+/* затыльник приклада: насколько он позади рукоятки */
+function buttZ(g) { let z = .1; g.root.updateMatrixWorld(true); const I = g.root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), b = new THREE.Box3(); g.root.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(I, o.matrixWorld)); z = Math.max(z, b.max.z); }); return Math.min(z, .36); }
+
 class Rig {
   constructor() { this.j = Array.from({ length: 15 }, () => V3()); this.phase = 0; this.sp = 0; this.gunQ = new THREE.Quaternion(); this.headQ = new THREE.Quaternion(); this.fA = 0; }
   /* s: {pos,yaw,pitch,crouch 0..1,prone 0..1,lean,vx,vz,aim 0..1, flinch} */
@@ -30,16 +33,20 @@ class Rig {
     this.yw = s.yaw; this.gy = s.pos.y; this.pr = s.prone || 0; const cr = s.crouch, pr = s.prone || 0, hip = lerp(lerp(.93, .52, cr), .17, pr) - run * .05 + Math.abs(Math.sin(this.phase)) * .035 * k * (1 - pr), P = j[J.pel];
     P.copy(s.pos).addScaledVector(up, hip).addScaledVector(R, s.lean * .1).addScaledVector(F, -cr * .06);
     const fw = lerp(.07 + run * .16 + cr * .12, .97, pr), N = j[J.neck]; const td = _c.copy(up).multiplyScalar(Math.sqrt(1 - fw * fw)).addScaledVector(F, fw).addScaledVector(R, s.lean * .32).normalize(); N.copy(P).addScaledVector(td, .53); const br = Math.sin((this.br = (this.br || Math.random() * 6) + dt * 1.6)) * .006; N.y += br;
-    j[J.head].copy(N).addScaledVector(up, .165).addScaledVector(F, .045 + pr * .06).addScaledVector(R, s.lean * .045);
-    const tw = s.aim * .35; for (const [n, q] of [[J.sL, -1], [J.sR, 1]]) j[n].copy(N).addScaledVector(td, -.075).addScaledVector(R, q * .195 * (1 - tw * .15)).addScaledVector(F, -q * tw * .11);
+    /* вкладка: голова подаётся вперёд и ложится щекой на приклад, при наклоне ствола идёт за прицелом */
+    const g = this.gun, pis = !g || g.pistol, am = s.kn ? 0 : s.aim, ha = clamp(s.pitch, -.6, .6) * am * .7, hf = .045 + pr * .06 + am * (pis ? .03 : .07), hu = .165 - am * (pis ? .02 : .05), hc = Math.cos(ha), hs = Math.sin(ha);
+    j[J.head].copy(N).addScaledVector(up, hu * hc + hf * hs).addScaledVector(F, hf * hc - hu * hs).addScaledVector(R, s.lean * .045 + am * (pis ? .01 : .045));
+    const tw = s.aim * .35, tf = lerp(.11, pis ? .16 : .3, am); for (const [n, q] of [[J.sL, -1], [J.sR, 1]]) j[n].copy(N).addScaledVector(td, -.075).addScaledVector(R, q * .195 * (1 - tw * .15)).addScaledVector(F, -q * tw * tf);
     // ноги
     const mv = this.mv ??= V3(); if (sp > .1) mv.set(s.vx / sp, 0, s.vz / sp); const str = (.14 + this.sp * .115) * k;
     for (const [ph, hp, kn, ft, q] of [[0, J.pL, J.kL, J.fL, -1], [Math.PI, J.pR, J.kR, J.fR, 1]]) { const H = j[hp].copy(P).addScaledVector(R, q * .095); const t = this.phase + ph, f = j[ft]; const st = (1 - k) * .1 * q; f.copy(s.pos).addScaledVector(R, q * (.12 + cr * .05)).addScaledVector(mv, Math.sin(t) * str).addScaledVector(F, -st - cr * q * .2 * (1 - k)); f.y += .09 + Math.max(0, Math.cos(t)) * (.1 + run * .16) * k; if (pr > 0) { _d.copy(P).addScaledVector(F, -.82 + Math.sin(t) * .15 * k).addScaledVector(R, q * .22); _d.y = s.pos.y + .08; f.lerp(_d, pr); } const pole = _d.copy(F).addScaledVector(R, q * .22); if (pr > .5) pole.set(R.x * q, .3, R.z * q); ik(H, f, .43, .43, pole, j[kn]); }
     // руки держат оружие
     const pi = lerp(-.62 - run * .2, s.pitch, s.aim), yw = lerp(.55 + run * .35, 0, s.aim); this.gunQ.setFromEuler(this._e ??= new THREE.Euler(0, 0, 0, 'YXZ')); this._e.set(pi, s.yaw + yw, -s.lean * .2); this.gunQ.setFromEuler(this._e);
-    const gp = this.gp ??= V3(); const gf = _c.set(0, 0, -1).applyQuaternion(this.gunQ).clone(); gp.copy(N).addScaledVector(R, lerp(.12, .125, s.aim)).addScaledVector(up, lerp(-.22, .06, s.aim)).addScaledVector(F, lerp(.18, .16, s.aim)).addScaledVector(gf, .02); if (s.kn) { gp.addScaledVector(F, .1 + .3 * Math.sin((s.cut || 0) * Math.PI)).addScaledVector(R, .06 - .2 * Math.sin((s.cut || 0) * Math.PI)).addScaledVector(up, -.14 + .1 * Math.sin((s.cut || 0) * Math.PI)); } this.gf = gf;
+    const gp = this.gp ??= V3(); const gf = _c.set(0, 0, -1).applyQuaternion(this.gunQ).clone(); gp.copy(N).addScaledVector(R, lerp(.12, .125, s.aim)).addScaledVector(up, lerp(-.22, .06, s.aim)).addScaledVector(F, lerp(.18, .16, s.aim)).addScaledVector(gf, .02); if (am > 0) { /* приклад упирается в плечо: оружие стоит от затыльника, а не от рукоятки; пистолет на вытянутых руках */
+      const A = this.ga ??= V3(); A.copy(N); if (pis) A.addScaledVector(R, .035).addScaledVector(up, .115).addScaledVector(gf, .43); else { g.butt ??= buttZ(g); A.addScaledVector(R, .112).addScaledVector(up, .03).addScaledVector(F, -pr * .05).addScaledVector(gf, g.butt); } gp.lerp(A, am); }
+    if (s.kn) { gp.addScaledVector(F, .1 + .3 * Math.sin((s.cut || 0) * Math.PI)).addScaledVector(R, .06 - .2 * Math.sin((s.cut || 0) * Math.PI)).addScaledVector(up, -.14 + .1 * Math.sin((s.cut || 0) * Math.PI)); } this.gf = gf;
     if (ASSETS.ok) { const L = HOLD.left(this.gun); j[J.hR].copy(HOLD.r.w).applyQuaternion(this.gunQ).add(gp); j[J.hL].copy(L.w).applyQuaternion(this.gunQ).add(gp); if (s.kn) j[J.hL].addScaledVector(F, -.12).addScaledVector(R, -.16).addScaledVector(up, -.02); } else { j[J.hR].copy(gp).addScaledVector(_d.set(0, -.07, .0).applyQuaternion(this.gunQ), 1); j[J.hL].copy(gp).addScaledVector(gf, .3).addScaledVector(up, -.035); } ik(j[J.sR], j[J.hR], .28, .27, _d.set(R.x * .7, -1, R.z * .7), j[J.eR]); ik(j[J.sL], j[J.hL], .28, .27, _d.set(-R.x * .4, -1, -R.z * .4), j[J.eL]);
-    this._e.set(clamp(s.pitch, -.7, .6) * .8, s.yaw + yw * .2, -s.lean * .15); this.headQ.setFromEuler(this._e);
+    this._e.set(clamp(s.pitch, -.7, .6) * .8, s.yaw + yw * .2, -s.lean * .15 - am * (pis ? .03 : .2)); this.headQ.setFromEuler(this._e);
     /* подъём с земли: из того положения, в котором лежал */
     const w = this.wk; if (w) { w.t += dt / 1.3; const e = ease(clamp(w.t)); j.forEach((p, i) => p.lerpVectors(w.j[i], p, e)); if (w.t >= 1) this.wk = null; }
   }
@@ -89,7 +96,7 @@ const HOLD = (() => {
   const B = (d, n, s) => { d = V3(...d).normalize(); n = V3(...n); n.addScaledVector(d, -n.dot(d)).normalize(); return { d, n, m: new THREE.Matrix4().makeBasis(d, n, V3().crossVectors(d, n).multiplyScalar(s)) }; }, inv = b => b.m.clone().invert();
   const L = B([-.35, -.92, -.1], [.6, -.11, -.79], 1), R = B([.35, -.92, -.1], [-.6, -.11, -.79], 1), mk = (b0, d, n, c, r) => { const b = B(d, n, 1); return { w: V3(...c).addScaledVector(b.d, -.082).addScaledVector(b.n, -r), q: new THREE.Quaternion().setFromRotationMatrix(b.m.multiply(inv(b0))) }; };
   /* левая рука: на вертикальной рукоятке ладонь слева и пальцы вперёд, на цевье ладонь снизу и пальцы поперёк ствола */
-  const pip = mk(L, [.35, 0, -.95], [1, 0, .35], [0, -.09, -.01], .06), left = g => !g ? base : g.pistol ? pip : g.holdL ??= g.leftVert ? mk(L, [.3, .22, -.93], [1, 0, .3], [.004, g.leftC[1], -Math.min(g.leftC[2], .36) - .008], .042) : mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -g.hgR - (g.leftB || 0) + .024, -Math.min(g.leftC[2], .34)], .049), base = mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -.002, -.31], .049);
+  const pip = mk(L, [.35, 0, -.95], [1, 0, .35], [0, -.09, -.01], .06), left = g => !g ? base : g.pistol ? pip : g.holdL ??= g.leftVert ? mk(L, [.3, .22, -.93], [1, 0, .3], [.004, g.leftC[1], -Math.min(g.leftC[2], .36) - .008], .042) : mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -g.hgR - (g.leftB || 0) + .024, -Math.min(g.leftC[2], .3)], .049), base = mk(L, [.95, .2, -.2], [-.2, 1, 0], [.004, -.002, -.31], .049);
   return { left, r: mk(R, [-.15, .12, -1], [-1, 0, .15], [0, -.085, -.005], .043) };
 })();
 /* суставы в исходной позе модели; сегменты: торс, плечи, предплечья, бёдра, голени, голова, кисти, стопы */
