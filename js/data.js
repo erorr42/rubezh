@@ -28,6 +28,17 @@ const AMMO = {
     { id: 'gt', n: '9x19 Green Tracer', v: 365, k: .002, dmg: 58, pen: 14, ad: .33, rec: -4, tr: 0x58ff66 },
     { id: 'ap', n: '9x19 AP 6.3', v: 392, k: .0019, dmg: 52, pen: 30, ad: .48, rec: 4 },
     { id: 'rip', n: '9x19 RIP', v: 381, k: .0026, dmg: 102, pen: 2, ad: .11, rec: -5 }],
+  '7.62x54R': [
+    { id: 'lps', n: '7.62 ЛПС гж', v: 865, k: .00078, dmg: 92, pen: 42, ad: .68, rec: 0 },
+    { id: 't46', n: '7.62 Т-46М (трассер)', v: 850, k: .0008, dmg: 92, pen: 40, ad: .7, rec: 2, tr: 0x58ff66 },
+    { id: 'bs', n: '7.62 БС (бронебойный)', v: 855, k: .00074, dmg: 80, pen: 70, ad: .85, rec: 8 },
+    { id: 'sp', n: '7.62 SP (охотничий)', v: 830, k: .00092, dmg: 112, pen: 24, ad: .3, rec: -4 }],
+  /* pel — число поражающих элементов, sp — диаметр осыпи в угловых минутах, урон на одну картечину */
+  '12x70': [
+    { id: 'buck', n: '12/70 картечь 8,5 мм', v: 387, k: .0052, dmg: 39, pen: 4, ad: .2, rec: 0, pel: 8, sp: 62 },
+    { id: 'mag', n: '12/70 картечь «Магнум»', v: 425, k: .0052, dmg: 46, pen: 5, ad: .24, rec: 18, pel: 8, sp: 74 },
+    { id: 'fl', n: '12/70 флешетта', v: 320, k: .003, dmg: 25, pen: 31, ad: .26, rec: -4, pel: 8, sp: 68 },
+    { id: 'slug', n: '12/70 пуля', v: 440, k: .0031, dmg: 167, pen: 20, ad: .45, rec: 10 }],
 };
 
 /* ergo — эргономика (+), rec — отдача % (−лучше), w — кг, vel — скорость %, moa — кучность (множитель), loud — громкость, flash — вспышка */
@@ -40,7 +51,14 @@ const M = {
   mz_brake: { slot: 'muzzle', n: 'ДТК многокамерный', ergo: -4, rec: -16, w: .14, loud: 1.15, flash: 1.1 },
   mz_sup: { slot: 'muzzle', n: 'Глушитель SOCOM 556', ergo: -13, rec: -14, w: .5, vel: 1.5, loud: .28, flash: .06, sup: 1 },
   mz_supk: { slot: 'muzzle', n: 'Глушитель короткий QD', ergo: -8, rec: -8, w: .33, vel: .8, loud: .4, flash: .12, sup: 1, short: 1 },
+  mz_r8: { slot: 'muzzle', n: 'Цилиндр', loud: 1.05, flash: 1.3 },
+  mz_r8c: { slot: 'muzzle', n: 'Чок (кучнее осыпь)', ergo: -1, w: .05, choke: .62, flash: 1.2 },
+  mz_sv: { slot: 'muzzle', n: 'Штатный пламегаситель СВ-98', ergo: -1, rec: -8, w: .15, flash: .5 },
+  mz_pk: { slot: 'muzzle', n: 'Штатный пламегаситель ПКП', flash: .7 },
   // --- стволы
+  r8_b18: { slot: 'barrel', n: 'Ствол 18"', len: .457, w: 1, moa: 1 },
+  sv_b65: { slot: 'barrel', n: 'Ствол 650 мм', len: .65, w: 1.9, moa: 1 },
+  pk_b65: { slot: 'barrel', n: 'Ствол 658 мм с сошками', len: .658, w: 2.4, moa: 1, bipod: 1 },
   ar_b10: { slot: 'barrel', n: 'Ствол 10.3"', len: .262, ergo: 4, rec: 6, w: .55, vel: -11, moa: 1.25 },
   ar_b14: { slot: 'barrel', n: 'Ствол 14.5"', len: .368, w: .75, vel: 0, moa: 1 },
   ar_b18: { slot: 'barrel', n: 'Ствол 18" матчевый', len: .457, ergo: -6, rec: -4, w: 1, vel: 5, moa: .62 },
@@ -94,6 +112,9 @@ const M = {
   mg_mp41: { slot: 'mag', n: 'MPX 41', cap: 41, ergo: -5, w: .55, len: .24, st: 'smg', rl: 1.1 },
   mg_gl17: { slot: 'mag', n: 'Glock 17', cap: 17, w: .25, len: .105, st: 'gl' },
   mg_gl33: { slot: 'mag', n: 'Glock 33', cap: 33, ergo: -7, w: .4, len: .185, st: 'gl' },
+  mg_r87: { slot: 'mag', n: 'Подствольный, 7 патронов', cap: 7, w: .35 },
+  mg_sv10: { slot: 'mag', n: 'Магазин СВ-98, 10', cap: 10, w: .4 },
+  mg_pk100: { slot: 'mag', n: 'Короб с лентой, 100', cap: 100, ergo: -8, w: 3.2 },
   // --- тактика
   tc_none: { slot: 'tactical', n: 'Нет' },
   tc_light: { slot: 'tactical', n: 'Фонарь SureFire M952V', ergo: -1, w: .12, light: 1 },
@@ -137,6 +158,16 @@ const WEAPONS = {
   mpx: { n: 'SIG MPX', sub: 'пистолет-пулемёт', cal: '9x19', plat: 'ar', smg: 1, rpm: 850, modes: ['auto', 'semi'], ergo: 58, recV: .34, recH: .15, moa: 3, w: 1.7, rl: 2.2, zeros: [25, 50, 100, 150, 200],
     slots: { muzzle: MZ, barrel: ['mp_b4', 'mp_b8'], handguard: ['hg_mlok', 'hg_mlokt', 'hg_ris'], foregrip: FG, tactical: TACT, optic: RIFLE_OPT, mag: ['mg_mp30', 'mg_mp41'], grip: GR, stock: ['st_ctr', 'st_moe', 'st_none'] },
     def: { muzzle: 'mz_supk', barrel: 'mp_b8', handguard: 'hg_mlok', foregrip: 'fg_stub', tactical: 'tc_light', optic: 'op_t1', mag: 'mg_mp30', grip: 'gr_ergo', stock: 'st_ctr', ammo: 'pst' } },
+  /* man — перезарядка вручную после каждого выстрела, cyc — сколько она длится */
+  r870: { n: 'Remington 870', sub: 'помповый дробовик', cal: '12x70', plat: 'pump', man: 1, cyc: .62, rpm: 90, modes: ['pump'], ergo: 47, recV: 2.7, recH: .7, moa: 5, w: 2.2, rl: 4.6, res: 28, zeros: [25, 50, 100],
+    slots: { muzzle: ['mz_r8', 'mz_r8c'], barrel: ['r8_b18'], tactical: TACT, optic: ['op_iron', 'op_t1', 'op_eo', 'op_okp', 'op_rmr'], mag: ['mg_r87'] },
+    def: { muzzle: 'mz_r8', barrel: 'r8_b18', tactical: 'tc_none', optic: 'op_iron', mag: 'mg_r87', ammo: 'buck' } },
+  sv98: { n: 'СВ-98', sub: 'снайперская винтовка', cal: '7.62x54R', plat: 'bolt', man: 1, cyc: 1.35, big: 1, rpm: 42, modes: ['bolt'], ergo: 34, recV: 2.1, recH: .45, moa: .55, w: 3.6, rl: 3, spare: 3, zeros: [100, 200, 300, 400, 500, 600],
+    slots: { muzzle: ['mz_sv', 'mz_sup'], barrel: ['sv_b65'], foregrip: ['fg_none', 'fg_bip'], tactical: TACT, optic: ['op_hi', 'op_lpvo', 'op_elcan', 'op_acog', 'op_t1', 'op_rmr'], mag: ['mg_sv10'] },
+    def: { muzzle: 'mz_sv', barrel: 'sv_b65', foregrip: 'fg_bip', tactical: 'tc_none', optic: 'op_hi', mag: 'mg_sv10', ammo: 'lps' } },
+  pkp: { n: 'ПКП «Печенег»', sub: 'пулемёт', cal: '7.62x54R', plat: 'pk', rpm: 650, modes: ['auto'], ergo: 26, recV: .74, recH: .36, moa: 2.4, w: 5.4, rl: 6.6, spare: 1, zeros: [100, 200, 300, 400, 500],
+    slots: { muzzle: ['mz_pk', 'mz_sup'], barrel: ['pk_b65'], tactical: TACT, optic: RIFLE_OPT, mag: ['mg_pk100'] },
+    def: { muzzle: 'mz_pk', barrel: 'pk_b65', tactical: 'tc_none', optic: 'op_iron', mag: 'mg_pk100', ammo: 'lps' } },
   glock: { n: 'Glock 17', sub: 'пистолет', cal: '9x19', plat: 'pistol', side: 1, rpm: 450, modes: ['semi'], ergo: 84, recV: 1.25, recH: .4, moa: 4, w: .55, rl: 1.7, zeros: [25, 50, 100],
     slots: { muzzle: ['mz_none', 'mz_supk'], barrel: ['gl_b1', 'gl_b2'], tactical: TACT, optic: ['op_iron', 'op_rmr'], mag: ['mg_gl17', 'mg_gl33'] },
     def: { muzzle: 'mz_none', barrel: 'gl_b1', tactical: 'tc_light', optic: 'op_iron', mag: 'mg_gl17', ammo: 'pst' } },
@@ -146,7 +177,7 @@ const RET_N = { dot: 'Точка', circledot: 'Кольцо с точкой', ko
 const RET_COL = { 'Красный': '#ff2a18', 'Зелёный': '#35ff4a', 'Янтарный': '#ffb020', 'Голубой': '#40d0ff', 'Чёрный': '#000000' };
 const PART_N = { head: 'Голова', thorax: 'Грудь', stomach: 'Живот', larm: 'Левая рука', rarm: 'Правая рука', lleg: 'Левая нога', rleg: 'Правая нога' };
 const PART_HP = { head: 35, thorax: 85, stomach: 70, larm: 60, rarm: 60, lleg: 65, rleg: 65 };
-const MODE_N = { auto: 'АВТ', semi: 'ОД' };
+const MODE_N = { auto: 'АВТ', semi: 'ОД', pump: 'помпа', bolt: 'затвор' };
 
 const defOptic = (w, op) => ({ ret: (M[op].rets || ['dot'])[0], col: M[op].kind === 'scope' && op !== 'op_acog' && op !== 'op_pso' && op !== 'op_elcan' ? '#000000' : '#ff2a18', br: .9, size: 1, zero: w.zeros[Math.min(1, w.zeros.length - 1)], shift: 0, riser: (op === 'op_t1' || op === 'op_rmr') && !w.side ? 1 : 0, mag: (M[op].mags || [1])[0] });
 function defBuild(id) { const w = WEAPONS[id]; return { w: id, mods: { ...w.def }, opt: defOptic(w, w.def.optic) }; }
@@ -159,6 +190,6 @@ function calcStats(b) {
   for (const slot in w.slots) { const m = M[b.mods[slot]]; if (!m) continue; s.ergo += m.ergo || 0; rec += m.rec || 0; vel += m.vel || 0; s.w += m.w || 0; s.moa *= m.moa || 1; s.loud *= m.loud ?? 1; s.flash *= m.flash ?? 1; if (m.sup) s.sup = 1; if (m.bipod) s.bipod = 1; if (m.light) s.light = 1; if (m.laser) s.laser = m.laser; }
   const a = AMMO[w.cal].find(x => x.id === b.mods.ammo) || AMMO[w.cal][0]; s.ammo = a;
   s.ergo = Math.max(1, Math.min(100, s.ergo)); s.rec = Math.max(.25, 1 + (rec + a.rec) / 100); s.recV = w.recV * s.rec; s.recH = w.recH * s.rec;
-  s.v0 = a.v * (1 + vel / 100); s.cap = M[b.mods.mag].cap; s.rpm = w.rpm; s.reload = w.rl * (M[b.mods.mag].rl || 1) * (1.15 - s.ergo * .003);
+  s.v0 = a.v * (1 + vel / 100); s.cap = M[b.mods.mag].cap; s.sp = a.pel ? a.sp * (M[b.mods.muzzle].choke || 1) : 0; s.rpm = w.rpm; s.reload = w.rl * (M[b.mods.mag].rl || 1) * (1.15 - s.ergo * .003);
   s.ads = .62 - s.ergo * .0042; return s;
 }

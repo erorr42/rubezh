@@ -10,7 +10,7 @@
 
 ## Модели со Sketchfab, CC BY 4.0
 
-Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `furn.bin`, `mags.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
+Все упрощены, текстуры уменьшены и перепакованы, часть деталей убрана или перекрашена. Лежат в `mods.bin`, `furn.bin`, `mags.bin`, `lguns.bin`, `knives.bin`, `hands.bin`, `cars.bin`, `props.bin` и файлах `*_c/_n/_r.webp`.
 
 | Что | Модель | Автор |
 |---|---|---|
@@ -43,6 +43,9 @@
 | Цевьё и приклад АК-74М | [Low-Poly AK-74M](https://sketchfab.com/3d-models/x-e74e7e34e8d44c12a3701aa4d3d33167) | notcplkerry |
 | Деревянное цевьё АК | [AKS-74 (game ready)](https://sketchfab.com/3d-models/x-896cdfacb60948bd89918a152d25c658) | Armored Wave |
 | Снайперский приклад | [AR15 M4 M16 Sniper Rifle Stock](https://sketchfab.com/3d-models/x-98cda92940374da49c55d62f3b2f5a2a) | Socksthecat |
+| Дробовик | [Remington 870 Police Magnum 12 Gauge Shotgun](https://sketchfab.com/3d-models/x-eea11de7e9d24b6683962b8388c319eb) | haoliu95 (8sianDude) |
+| СВ-98 | [SV-98 Sniper Rifle](https://sketchfab.com/3d-models/x-9167543c8cee476a9c027dd9e6f5aee4) | jeandiz |
+| ПКП «Печенег» | [PKP_pecheneg](https://sketchfab.com/3d-models/x-ee7b308b1a7d45479776aa1ca57faf0f) | chipmunkman |
 | Мешки с песком | [Sandbags](https://sketchfab.com/3d-models/x-8cda4370170746d393aa311a7c080c50) | Evanz |
 | УАЗ-452 | [UAZ-452](https://sketchfab.com/3d-models/x-4f45aa2e9180437b9687b3d567069ca9) | egelsky |
 | ГАЗ-24 | [GAZ-24](https://sketchfab.com/3d-models/x-8492f930a3b64b52a24b7c4dff9f7b4f) | egelsky |
@@ -76,7 +79,7 @@
 
 | Звуки | Источник |
 |---|---|
-| Выстрелы: AK-47, AR-15, винтовка Мосина (для 7.62x51), Walther PPQ, Tikka T3 (взрыв) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) |
+| Выстрелы: AK-47, AR-15, винтовка Мосина (для 7.62x51 и 7.62x54R), дробовики Mossberg 190 и Benelli Nova, Walther PPQ, Tikka T3 (взрыв) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) |
 | Гильзы | Freesound [210102](https://freesound.org/s/210102/), [205126](https://freesound.org/s/205126/) |
 | Шаги по траве и камню | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) |
 | Шаги по грунту | [42 Snow and Gravel Footsteps](https://opengameart.org/content/42-snow-and-gravel-footsteps), Corsica_S |
@@ -84,5 +87,6 @@
 | Взрыв гранаты | Freesound [529239](https://freesound.org/s/529239/), [737321](https://freesound.org/s/737321/), [784163](https://freesound.org/s/784163/) |
 | Шаги по дереву и металлу | Freesound [798870](https://freesound.org/s/798870/), [749711](https://freesound.org/s/749711/) |
 | Перезарядка, затвор, щелчки | [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Handgun Reload](https://opengameart.org/content/handgun-reload-sound-effect), [Equipment Clicks III](https://opengameart.org/content/equipment-clicks-iii) |
+| Помпа и патроны дробовика, затвор СВ-98 | Freesound [755495](https://freesound.org/s/755495/), [370344](https://freesound.org/s/370344/), [882671](https://freesound.org/s/882671/), [267895](https://freesound.org/s/267895/) |
 
 Выстрел с глушителем и 5.45x39 сделаны обработкой этих же записей.

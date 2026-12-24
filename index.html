@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -20,7 +20,7 @@
   <section id="info"><h2 id="wn"></h2><p id="ws"></p><div id="stats"></div><button id="breset" class="q">Сбросить сборку</button></section>
   <aside id="side"><h3 id="sh"></h3><div id="sl"></div></aside>
   <footer>
-    <div class="seg" id="mode"></div><div class="seg" id="tod"></div><p id="rec"></p><button id="go">В рейд</button>
+    <div class="seg" id="mode"></div><div class="seg" id="wvn" hidden></div><div class="seg" id="tod"></div><p id="rec"></p><button id="go">В рейд</button>
   </footer>
 </main>
 
@@ -36,9 +36,9 @@
 
 <div id="net" class="ov" hidden><div class="card"><h2>Игра с друзьями</h2>
   <div id="noff"><label>Ваше имя<input id="nn" type="text" maxlength="16" placeholder="Боец" autocomplete="off"></label>
-    <div class="two"><section><h3>Новая комната</h3><p>Рейд вместе или дуэль. Друзья заходят по ссылке. До 4 игроков.</p><button id="nnew" class="hot">Создать комнату</button></section>
+    <div class="two"><section><h3>Новая комната</h3><p>Рейд, оборона от ботов или дуэль, в том числе 2 на 2. Друзья заходят по ссылке. До 4 игроков.</p><button id="nnew" class="hot">Создать комнату</button></section>
     <section><h3>Войти к другу</h3><label>Код комнаты<input id="nc" type="text" maxlength="5" placeholder="K7QXM" autocomplete="off" spellcheck="false"></label><button id="njoin" class="hot">Войти</button></section></div></div>
-  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><div id="nduel" hidden><span>Карта</span><div class="seg" id="ndm"></div><span>До скольких побед</span><div class="seg" id="ndw"></div><span>Длина раунда</span><div class="seg" id="ndt"></div></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
+  <div id="non" hidden><p>Код комнаты</p><b id="ncode"></b><div class="row"><input id="nurl" type="text" readonly aria-label="Ссылка-приглашение"><button id="ncopy" class="q">Скопировать ссылку</button></div><h3>В комнате</h3><ul id="nl"></ul><div class="seg" id="nmode"></div><div id="nwv" class="ngrid" hidden><span>Сколько волн</span><div class="seg" id="nwn"></div></div><div id="nduel" class="ngrid" hidden><span>Кто против кого</span><div class="seg" id="ndk"></div><span>Карта</span><div class="seg" id="ndm"></div><span>До скольких побед</span><div class="seg" id="ndw"></div><span>Длина раунда</span><div class="seg" id="ndt"></div></div><p id="nhint"></p><div class="row"><button id="ngo" class="hot">Начать рейд</button><button id="nleave" class="q">Выйти из комнаты</button></div></div>
   <p id="nst" role="status"></p><div class="row"><button id="ncl" class="q">Закрыть</button></div></div></div>
 
 <div id="cred" class="ov" hidden><div class="card"><h2>Авторы</h2>
@@ -51,14 +51,14 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '17';
+const VER = location.hostname === 'localhost' ? Date.now() : '18';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
-  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'maps', 'duelmaps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'knife', 'acts', 'tp', 'ui', 'relay', 'net', 'duel', 'loot', 'credits', 'main'])
+  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'maps', 'duelmaps', 'audio', 'actors', 'ballistics', 'player', 'bots', 'knife', 'acts', 'tp', 'ui', 'relay', 'net', 'duel', 'waves', 'loot', 'credits', 'main'])
     for (let i = 0; ; i++) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER + (i ? '&t=' + i : ''); s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); }); break; } catch (e) { if (i > 3) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); }
   SND.load(VER);
   await loadAssets(VER, k => msg('Загрузка моделей… ' + Math.round(k * 100) + '%'));

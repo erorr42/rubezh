@@ -23,7 +23,20 @@ const RL = {
 };
 /* где рука касается затвора: кнопка слева у AR, рукоятка справа у АК, кожух у пистолета. f — предплечье, t — большой палец */
 const RLB = { ar: { p: [-.062, -.035, -.075], in: .022, f: [-.6, -.5, .62], t: [.1, .85, .3] }, ak: { p: [-.008, .036, -.1], in: 0, f: [-.85, .1, .5], t: [-.3, .25, .9] }, gl: { p: [-.012, .052, .0], in: 0, f: [-.8, .05, .5], t: [.35, .2, .85] } };
+/* вид перезарядки: АК, ПКП с крышкой, дробовик по одному патрону или обычный магазин */
+const rlKind = w => ({ ak: true, pk: 'pk', pump: 'pump' })[w.plat] || false;
+const RLT = {
+  gunP: [[0, .16, .2, -.5, 0, .02], [1, .16, .2, -.5, 0, .02]], shell: [[0, -.06, -.27, .12, .5, 0], [.36, -.006, -.05, .035, .22, 0], [.5, 0, -.004, .012, .05, 0], [.64, 0, .012, -.045, 0, 0], [.8, -.02, -.07, .03, .2, 0], [1, -.06, -.27, .12, .5, 0]],
+  gunM: [[0, 0, 0, 0, 0, 0], [.08, .04, .2, .12, -.02, -.05], [.4, .14, .26, .2, -.02, .0], [.66, .04, .2, .1, -.02, -.05], [.84, .1, .1, -.12, 0, .02], [1, 0, 0, 0, 0, 0]], boxO: [[.24, 0, 0, 0, 0, 0], [.3, -.03, -.05, .01, 0, .12], [.4, -.16, -.4, .16, .1, .4]], boxI: [[0, -.16, -.4, .16, .1, .4], [.6, -.03, -.06, .01, 0, .1], [1, 0, 0, 0, 0, 0]],
+};
+function heavyPose(L, u, kind, o) {
+  o.pat = o.bk = o.b = o.push = 0; o.B = null; if (kind === 'pump') { o.g = trk(RLT.gunP, u, o.g ??= []); o.m = o.hm = trk(RLT.shell, u, o.m ??= []); o.old = u > .06 && u < .655; o.neu = false; o.h = 1; o.tO = o.tB = 9; o.tI = .6; return o; }
+  o.g = trk(RLT.gunM, u, o.g ??= []); o.old = u < .4; o.neu = u >= .44; o.m = o.neu ? trk(RLT.boxI, (u - .44) / .18, o.m ??= []) : trk(RLT.boxO, u, o.m ??= []); o.hm = o.m; o.h = smooth(.01, .07, u) * (1 - smooth(.86, .97, u)); o.tO = .25; o.tI = .61; o.tB = .86;
+  o.cov = smooth(.1, .17, u) * (1 - smooth(.71, .78, u)); o.bk = smooth(.02, .08, u) * (1 - smooth(.18, .24, u)) + smooth(.64, .69, u); const a = o.cov; o.B = RLB.pk; RLB.pk.p[1] = .014 + .05 * Math.cos(a) + .23 * Math.sin(a); RLB.pk.p[2] = -.278 - .05 * Math.sin(a) + .23 * Math.cos(a); o.evs = RLT.ev; return o;
+}
+RLB.pk = { p: [-.02, .05, 0], in: 0, f: [-.55, -.25, .8], t: [.35, .85, .3] }; RLT.ev = [[.1, 'cover'], [.52, 'cloth'], [.76, 'coverc']];
 function reloadPose(L, u, ak, side, o) {
+  if (ak === 'pk' || ak === 'pump') return heavyPose(L, u, ak, o);
   const E = L.empty, drop = E && !ak, a = E ? .3 : .42, b = E ? .57 : .66, end = E ? .97 : .95; o.old = u < (drop ? .3 : .38); o.neu = u >= a; o.g = trk(E ? (ak ? RL.gunK : RL.gunE) : RL.gun, u, o.g ??= []);
   if (o.neu) o.m = trk(ak ? RL.insK : RL.ins, (u - a) / (b - a), o.m ??= []); else if (drop) { const t = Math.max(0, (u - .09) * L.d); o.m = trk([[0, 0, 0, 0, 0, 0], [1, -.03, 0, .02, -.5, .3]], t * 2, o.m ??= []); o.m[1] = -4.9 * t * t; } else o.m = trk(ak ? RL.outK : RL.out, u, o.m ??= []);
   if (side) { o.m[2] = -o.m[1] * .3; o.m[3] *= .3; if (Math.abs(o.m[1]) < .1) o.m[0] = o.m[4] = o.m[3] = 0; }
