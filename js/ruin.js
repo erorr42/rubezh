@@ -8,7 +8,7 @@ const RT = { // max — предельная толщина, r — радиус 
   wood: { max: .28, r: 1.25, cu: .3, cv: .1175, ju: .36, jv: .2, hp: 6, m: 'wood', c: 0xe0bd90, ch: 'wood', dust: 0xa89070 },
   sheet: { max: .12, r: 1.05, cu: .2, cv: .2, ju: .34, jv: .34, hp: 0, m: 'sheet', c: 0x8a8a88, ch: 'metal', dust: 0x9a9690 },
 };
-const RB = 4, RZ = .2, RPROP = { table: 1.4, desk: 1.2, chair: 2.1, cab: 1.3, box: 2.1, bag: 1.9, tv: 2.1, bucket: 2, mcrate: 1, can: 1.4 };
+const RB = 4, RZ = .2, RPROP = { table: 1.4, desk: 1.2, chair: 2.1, cab: 1.3, rack: 1.2, box: 2.1, bag: 1.9, tv: 2.1, bucket: 2, mcrate: 1, can: 1.4 };
 /* многоугольник относительно прямой a→b: слева остаётся внутри */
 function cutPoly(P, au, av, bu, bv, out) {
   const nu = -(bv - av), nv = bu - au, S = P.map(p => (p[0] - au) * nu + (p[1] - av) * nv), A = [], n = P.length; const o = out ? [] : null;

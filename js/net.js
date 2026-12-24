@@ -1,7 +1,7 @@
 'use strict';
 /* Совместный рейд. Браузеры соединяются напрямую (WebRTC, PeerJS), а если не выходит, через сервер (relay.js). Хост считает ботов и время,
    каждый игрок сам отвечает за своё движение и здоровье, попадания засчитывает стрелявший. */
-const NET_V = 14, NET_MAX = 4, NET_ICE = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NET_V = 15, NET_MAX = 4, NET_ICE = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 OUTFITS.mate = [{ t: [.92, 1.05, .8], j: 0x6b6a4e, p: 0x5d5c46, v: 0x3c4a34, h: 'helm', hc: 0x55573f, vest: 'plate', pack: 1 }, { t: [.62, .8, 1.15], j: 0x4d5a6a, p: 0x3f4650, v: 0x2b3440, h: 'helm', hc: 0x33404f, vest: 'plate', pack: 1 }, { t: [1.45, 1.15, .75], j: 0x7a6a50, p: 0x6a5c46, v: 0x5a4630, h: 'helm', hc: 0x6e5a3c, vest: 'plate', pack: 1 }, { t: [.62, .6, .6], j: 0x4a4e48, p: 0x34372f, v: 0x5a2f28, h: 'helm', hc: 0x3a3d38, vest: 'plate', pack: 1 }];
 const num = (v, a = -1e4, b = 1e4) => { v = +v; return v >= a && v <= b ? v : clamp(v || 0, a, b); }, vec = a => V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v, k = 1000) => [Math.round(v.x * k) / k, Math.round(v.y * k) / k, Math.round(v.z * k) / k];
 const packBuild = b => ({ w: b.w, m: b.mods, s: b.opt?.shift || 0, r: b.opt?.riser || 0 });
