@@ -73,20 +73,20 @@ class Ruin {
   dyn(m) { return this.dy[m] ??= new RStore(this.W.scene, m); }
 
   /* ---- кто сломал: решение ---- */
-  blast(p) {
+  blast(p, F = 1) {
     const W = this.W, ops = [], fl = W.floor(p.x, p.z, p.y, .05, .1).y, lift = .95 * (1 - clamp((p.y - fl) / .9)), o = p.clone(); o.y += .18; const d = V3();
     /* снизу вверх по расстоянию: ближняя стена прикрывает дальнюю */
     for (const P of this.P) {
-      const ds = p.dot(P.N), gap = Math.max(P.d0 - ds, ds - P.d1, 0); if (gap > 2.1) continue; const pu = p.dot(P.U), pv = p.dot(P.V) + (P.flat ? 0 : lift); if (pu < P.u0 - 1.5 || pu > P.u1 + 1.5 || pv < P.v0 - 1.5 || pv > P.v1 + 1.5) continue;
-      this.grid(P); const S = P.flat ? this.sup(P) : null, L = [], near = new Set(), R = 1.6, side = ds < P.d ? P.d0 : P.d1; const { cu, cv, ni, nj } = P;
+      const ds = p.dot(P.N), gap = Math.max(P.d0 - ds, ds - P.d1, 0); if (gap > 2.1 * F) continue; const pu = p.dot(P.U), pv = p.dot(P.V) + (P.flat ? 0 : lift); if (pu < P.u0 - 1.5 * F || pu > P.u1 + 1.5 * F || pv < P.v0 - 1.5 * F || pv > P.v1 + 1.5 * F) continue;
+      this.grid(P); const S = P.flat ? this.sup(P) : null, L = [], near = new Set(), R = 1.6 * F, side = ds < P.d ? P.d0 : P.d1; const { cu, cv, ni, nj } = P;
       for (let i = Math.max(0, Math.floor((pu - R - P.u0) / cu)); i <= Math.min(ni - 1, (pu + R - P.u0) / cu); i++) for (let j = Math.max(0, Math.floor((pv - R - P.v0) / cv)); j <= Math.min(nj - 1, (pv + R - P.v0) / cv); j++) {
-        const k = i * nj + j; if (P.gone[k] || S?.[k]) continue; const rt = P.R[P.cov[k]], T = rt?.T || P.T, th = rt?.th || .2, r = T.r * (P.flat ? .85 : 1) * (1.12 - th * .5) * (1 - Math.pow(gap / 2.2, 1.6)); if (r < .3) continue;
+        const k = i * nj + j; if (P.gone[k] || S?.[k]) continue; const rt = P.R[P.cov[k]], T = rt?.T || P.T, th = rt?.th || .2, r = T.r * F * (P.flat ? .85 : 1) * (1.12 - th * .5) * (1 - Math.pow(gap / 2.2 / F, 1.6)); if (r < .3) continue;
         const u = P.u0 + (i + .5) * cu, v = P.v0 + (j + .5) * cv, a = Math.atan2(v - pv, u - pu), w = 1 + .16 * Math.sin(a * 3 + P.i * 2 + pu) + .1 * Math.sin(a * 7 + pv * 3) + (Math.random() - .5) * .16, /* в стене дыра ближе к проёму двери, чтобы пройти в рост */ e = P.flat ? 2 : 2.7, q = Math.pow(Math.pow(Math.abs(u - pu), e) + Math.pow(Math.abs(v - pv), e), 1 / e) / (r * w); if (q > 1.5) continue;
         const t = this.at(P, u, v, side); d.subVectors(t, o); const l = d.length(); if (l > .05) { d.divideScalar(l); const h = this.shade(o, d, l - .03, P); if (h) continue; } if (q < 1 + Math.min(.35, (P.hp.get(k) || 0) * .09)) L.push(k); else near.add(k);
       }
       for (const k of near) if (P.cov[k] >= 0) this.hurt(P, k, 3); /* рядом стена надломлена: следующий взрыв выбьет больше */ const A = this.settle(P, L); if (A.length) ops.push([P.i, ...A]);
     }
-    const pr = []; (W.props || []).forEach((q, n) => { const R = RPROP[q.name]; if (!R || q.off) return; const c = V3(q.x, q.y + .25, q.z), l = c.distanceTo(o); if (l > R) return; d.subVectors(c, o).divideScalar(Math.max(l, .01)); if (l > .5 && this.shade(o, d, l - .3, null)) return; pr.push(n); });
+    const pr = []; (W.props || []).forEach((q, n) => { const R = RPROP[q.name]; if (!R || q.off) return; const c = V3(q.x, q.y + .25, q.z), l = c.distanceTo(o); if (l > R * F) return; d.subVectors(c, o).divideScalar(Math.max(l, .01)); if (l > .5 && this.shade(o, d, l - .3, null)) return; pr.push(n); });
     return this.commit(ops, pr, p);
   }
   /* преграда на пути взрыва; мебель не в счёт */

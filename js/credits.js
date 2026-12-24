@@ -38,6 +38,14 @@ const CREDITS = [
   ['ГАЗ-24', 'GAZ-24', 'egelsky', '8492f930a3b64b52a24b7c4dff9f7b4f'],
   ['Москвич', 'Moskvitch', 'pinokio21', '34d6c2c308d24d6c849b1ce604dba409'],
   ['Сгоревшие машины', 'Burned-out cars', 'kryik1023', '701066df6b914fd08318524c7ccd96a7'],
+  ['РПГ-7 и выстрел к нему', 'RPG 7 ( Free Model )', 'javadbayat', '99c0af8a1803490a86edc48cd3bfc700'],
+  ['Подствольник M203 и граната 40 мм', 'M16A1 Customizable', 'DavidFalke', '6c7b3cfdbd464871948a006fbdc88ab3'],
+  ['Подствольник ГП-25', 'Low-Poly RGM Kastet', 'TastyTony', 'ea0710c57f4c46f4a752518268c9dfa5'],
+  ['ВОГ-25', 'VOG25 LOW POLY', 'TSB3DMODELS', '8bce71cff44a43d3bfca270929ee1eb9'],
+  ['Дымовая граната M18', 'M18 Smoke Grenade', 'mypPi', '60b4c5871d7046a98d096431cfc350b7'],
+  ['Светошумовая граната M84', 'M84 Stun grenade / Flashbang', 'leroycake', '791856c40ca547648076040540931f30'],
+  ['Заряд на стену', 'Makeshift C-4 Explosive', 'lion.gelders', 'b72abe326c5d4bc5affe67e41edb88ad'],
+  ['Пульт подрыва', 'Militar explosive detonator', 'oscarroyo4', '7ba553cd328a4fa68955dbe15e47ddbe'],
 ];
 function initCredits() {
   const lk = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;

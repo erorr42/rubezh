@@ -51,6 +51,14 @@
 | ГАЗ-24 | [GAZ-24](https://sketchfab.com/3d-models/x-8492f930a3b64b52a24b7c4dff9f7b4f) | egelsky |
 | Москвич | [Moskvitch](https://sketchfab.com/3d-models/x-34d6c2c308d24d6c849b1ce604dba409) | pinokio21 |
 | Сгоревшие машины | [Burned-out cars](https://sketchfab.com/3d-models/x-701066df6b914fd08318524c7ccd96a7) | kryik1023 |
+| РПГ-7 и выстрел к нему | [RPG 7 ( Free Model )](https://sketchfab.com/3d-models/x-99c0af8a1803490a86edc48cd3bfc700) | javadbayat |
+| Подствольник M203 и граната 40 мм | [M16A1 Customizable](https://sketchfab.com/3d-models/x-6c7b3cfdbd464871948a006fbdc88ab3) | DavidFalke |
+| Подствольник ГП-25 | [Low-Poly RGM Kastet](https://sketchfab.com/3d-models/x-ea0710c57f4c46f4a752518268c9dfa5) | TastyTony |
+| ВОГ-25 | [VOG25 LOW POLY](https://sketchfab.com/3d-models/x-8bce71cff44a43d3bfca270929ee1eb9) | TSB3DMODELS |
+| Дымовая граната M18 | [M18 Smoke Grenade](https://sketchfab.com/3d-models/x-60b4c5871d7046a98d096431cfc350b7) | mypPi |
+| Светошумовая граната M84 | [M84 Stun grenade / Flashbang](https://sketchfab.com/3d-models/x-791856c40ca547648076040540931f30) | leroycake |
+| Заряд на стену | [Makeshift C-4 Explosive](https://sketchfab.com/3d-models/x-b72abe326c5d4bc5affe67e41edb88ad) | lion.gelders |
+| Пульт подрыва | [Militar explosive detonator](https://sketchfab.com/3d-models/x-7ba553cd328a4fa68955dbe15e47ddbe) | oscarroyo4 |
 
 Лицензия: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru).
 
@@ -93,3 +101,5 @@
 5.45x39 без глушителя сделан обработкой записи AR-15.
 
 `snd2.mp3` и `snd2.json` — выстрелы Remington 870, СВ-98 и «Печенега». Они сведены из нескольких записей той же [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0): дробовики Winchester Model 12, Mossberg 190 и Benelli Nova, винтовки Мосина, Springfield 1917 и Tikka T3, карабин СКС.
+
+`snd3.mp3` и `snd3.json` — взрывчатка: пуск и полёт РПГ, заряжание, подствольник, взрывы, светошумовая, дым, скотч. Freesound, CC0: [725401](https://freesound.org/s/725401/), [249298](https://freesound.org/s/249298/), [182794](https://freesound.org/s/182794/), [840511](https://freesound.org/s/840511/), [162402](https://freesound.org/s/162402/), [187542](https://freesound.org/s/187542/), [854509](https://freesound.org/s/854509/), [163458](https://freesound.org/s/163458/), [551429](https://freesound.org/s/551429/), [187332](https://freesound.org/s/187332/), [752628](https://freesound.org/s/752628/), [737326](https://freesound.org/s/737326/), [734095](https://freesound.org/s/734095/), [132929](https://freesound.org/s/132929/), [560510](https://freesound.org/s/560510/), [223375](https://freesound.org/s/223375/), [565269](https://freesound.org/s/565269/).

@@ -28,7 +28,7 @@ Object.assign(Player.prototype, {
     const d = (this._rd ??= V3()).set(0, 0, -1).applyQuaternion(_rq.setFromEuler(_re.set(pitch, yaw, 0))), b = W.ray(E, d, m.len - m.eyeF + .03); if (b && !b.box?.tree) return false;
     const c = (this._rc ??= V3()).set(0, -m.axis, m.eyeF).applyQuaternion(_rq).add(E), q = W.ray(c, d, m.len); return !q || !!q.box?.tree; // и сам ствол, он ниже линии прицела
   },
-  canRest() { const g = this.gun; return !this.kOn && !g.w.side && !this.sprint && this.ground && !this.vault && !this.use && !this.thr && !this.ko && !this.dead && this.swNext === undefined && !Duel.frozen; },
+  canRest() { const g = this.gun; return !this.alt && !g.glOn && !g.w.side && !this.sprint && this.ground && !this.vault && !this.use && !this.thr && !this.ko && !this.dead && this.swNext === undefined && !Duel.frozen; },
   /* ищем опору перед собой */
   findRest() {
     const G = this.G, W = G.W, g = this.gun; if (!this.canRest()) return null; const b = !!g.m.bip, ft = restFoot(g.m), L = g.m.eyeF * -1 - ft.z, sx = -Math.sin(this.yaw), cz = -Math.cos(this.yaw), base = this.pos.y, top = base + (this.prT ? .45 : 1.5), pitch = clamp(this.pitch, REST.dn[b ? 0 : 1] * .7, REST.up[b ? 0 : 1] * .7);
@@ -44,7 +44,7 @@ Object.assign(Player.prototype, {
     return best;
   },
   toggleRest() {
-    if (this.mnt) return this.unrest(); if (this.kOn) return; const g = this.gun, ui = this.G.ui; if (g.w.side) return ui.toast('Пистолет не поставить на упор'); if (Math.hypot(this.vel.x, this.vel.z) > 2.2) return ui.toast('Остановитесь, чтобы поставить оружие'); const r = this.findRest(); if (!r) return ui.toast(g.m.bip ? 'Здесь не поставить на сошки' : 'Здесь не на что опереть оружие');
+    if (this.mnt) return this.unrest(); if (this.alt || this.gun.glOn) return; const g = this.gun, ui = this.G.ui; if (g.w.side) return ui.toast('Пистолет не поставить на упор'); if (Math.hypot(this.vel.x, this.vel.z) > 2.2) return ui.toast('Остановитесь, чтобы поставить оружие'); const r = this.findRest(); if (!r) return ui.toast(g.m.bip ? 'Здесь не поставить на сошки' : 'Здесь не на что опереть оружие');
     this.mnt = { ...r, a: this.pos.clone(), base: this.pos.y, t: 0, p0: this.pitch, ly: r.yaw, lp: r.pitch, held: true }; this.vel.set(0, 0, 0); SND.click(r.b ? 'bip' : 'cloth'); if (!r.b) SND.click('mode'); this.camR.p.v -= .5; this.G.noise(this.pos, 8, this);
   },
   unrest(q) { const M = this.mnt; if (!M) return; this.mnt = null; if (!q) SND.click(M.b ? 'bipoff' : 'cloth'); },

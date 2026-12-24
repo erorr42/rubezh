@@ -2,7 +2,7 @@
 /* Дуэль: каждый сам за себя или команда на команду (до 2 на 2), число побед и длину раунда выбирает хост. Раунды ведёт хост, номер рейда меняется каждый раунд,
    поэтому опоздавшие сообщения прошлого раунда отбрасываются сами. */
 const DUEL_W = [3, 5, 10, 15, 25], DUEL_T = [60, 120, 180, 300], DUEL_CD = 3.5;
-const duelRule = r => ({ w: DUEL_W.includes(r?.w) ? r.w : 5, t: DUEL_T.includes(r?.t) ? r.t : 120, m: duelMap(r?.m), tm: r?.tm ? 1 : 0 }); // чужие и сохранённые значения только из списка
+const duelRule = r => ({ w: DUEL_W.includes(r?.w) ? r.w : 5, t: DUEL_T.includes(r?.t) ? r.t : 120, m: duelMap(r?.m), tm: r?.tm ? 1 : 0, x: r?.x === 0 ? 0 : 1 }); // чужие и сохранённые значения только из списка
 const Duel = {
   ph: 'wait', t: 0, n: 0, sc: {}, who: {}, fin: false, win: null, settle: 0,
   pref: duelRule(STORE.get('duel', {})), rule: duelRule(), // выбор хоста и правила идущей дуэли
@@ -20,8 +20,8 @@ const Duel = {
   foes() { return G.actors.filter(a => a.puppet && a.isPlayer && !a.left); },
   /* начало раунда у всех: новые бойцы, полный боекомплект */
   round(d) {
-    Replay.reset(); this.n = d.n | 0; this.ph = 'cd'; this.t = DUEL_CD; this.settle = 0; SND.dull(0); G.spect = null; G.over = false; G.act = null; G.time = this.rule.t; Bullets.reset(); Helms.reset(); for (const n of Nades.list) G.W.scene.remove(n.m); Nades.reset(); G.W.ruin.reset();
-    const o = G.player, id = o.nid, at = d.sp[id]; for (const a of G.actors) if (a.puppet) a.dispose(); o.remove(); const P = G.player = new Player(G, [Armory.builds[Armory.prim], Armory.builds.glock]); P.nid = id; P.shots = o.shots; P.hitsN = o.hitsN; P.heads = o.heads; P.pocket.nade = 1; G.actors = [P]; this.place(P, at); for (const k in d.sp) if (k !== id && this.who[k]) G.actors.push(new Puppet(G, { ...this.who[k], p: [G.W.spawns[d.sp[k] | 0]?.[0] || 0, 0, G.W.spawns[d.sp[k] | 0]?.[1] || 0] }));
+    Replay.reset(); this.n = d.n | 0; this.ph = 'cd'; this.t = DUEL_CD; this.settle = 0; SND.dull(0); G.spect = null; G.over = false; G.act = null; G.time = this.rule.t; Bullets.reset(); Helms.reset(); Boom.reset(G); G.W.ruin.reset();
+    const o = G.player, id = o.nid, at = d.sp[id]; for (const a of G.actors) if (a.puppet) a.dispose(); o.remove(); const P = G.player = new Player(G, [Armory.builds[Armory.prim], Armory.builds.glock]); P.nid = id; P.shots = o.shots; P.hitsN = o.hitsN; P.heads = o.heads; P.giveKit({ duel: 1 }); G.actors = [P]; this.place(P, at); for (const k in d.sp) if (k !== id && this.who[k]) G.actors.push(new Puppet(G, { ...this.who[k], p: [G.W.spawns[d.sp[k] | 0]?.[0] || 0, 0, G.W.spawns[d.sp[k] | 0]?.[1] || 0] }));
     G.fire = G.fireHit = false; G.ui.weapon(); P.update(.016);
   },
   place(P, i) { const s = G.W.spawns[i | 0] || G.W.spawns[0]; P.pos.set(s[0], G.W.floor(s[0], s[1], .4).y, s[1]); P.yaw = Math.atan2(s[0], s[1]); },

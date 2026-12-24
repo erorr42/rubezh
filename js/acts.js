@@ -56,6 +56,8 @@ const HA = {
   tray: { i: [.3, .38, .3], m: [.3, .36, .3], r: [.32, .38, .3], p: [.36, .4, .3], t: [-.15, -.1, 0, .25, .25] },
   rest: { i: [.5, .55, .35], m: [.58, .62, .35], r: [.66, .68, .4], p: [.74, .74, .4], t: [.2, .1, 0, .2, .2] },
   ball: { i: [.62, .72, .5], m: [.66, .74, .5], r: [.72, .8, .5], p: [.8, .86, .5], t: [.62, -.05, -.1, .3, .35] },
+  dtA: { i: [.55, .75, .5], m: [.6, .8, .5], r: [.66, .84, .5], p: [.74, .9, .5], t: [.5, .1, .05, .1, .1] },
+  dtB: { i: [.6, .8, .5], m: [.64, .84, .5], r: [.7, .88, .5], p: [.78, .94, .5], t: [.62, .3, .25, .35, .45] },
   hook: { i: [.75, 1.3, .8], m: [1.2, 1.45, .8], r: [1.3, 1.5, .85], p: [1.35, 1.5, .85], t: [.4, .4, .6, .5, .5] },
 };
 /* левое предплечье поперёк кадра: на него мотают бинт, кладут шину и ставят укол */
@@ -81,6 +83,17 @@ const ACTS = {
     d: 1.25, rel: .86, lim: .28, L: [[0, -.14, -.5, -.3, -.6, -.7, .4, .3, .7, .6], [.26, .0, -.1, -.38, -.72, -.45, .5, .2, .8, .5], [.36, .018, -.085, -.385, -.72, -.45, .5, .2, .8, .5], [.44, -.04, -.08, -.36, -.72, -.45, .5, .2, .8, .5], [.6, -.17, -.16, -.32, -.65, -.6, .45, .25, .75, .55], [.9, -.2, -.3, -.3, -.6, -.7, .4, .3, .7, .6], [1.2, -.2, -.5, -.3, -.6, -.7, .4, .3, .7, .6]], PL: [[0, 'rest'], [.28, 'hook'], [.95, 'rest']],
     R: [[0, .2, -.5, -.3, .5, -.75, .4, -.6, .5, .5], [.26, .085, -.12, -.38, .55, -.62, .55, .1, .8, .45], [.44, .1, -.115, -.37, .55, -.62, .55, .15, .8, .4], [.7, .21, .05, -.2, .45, -.88, -.1, -.85, -.2, .3], [.78, .2, .06, -.22, .42, -.9, -.05, -.85, -.2, .3], [.87, .06, .055, -.5, .3, -.55, .78, -.85, .1, .4], [.98, -.03, -.13, -.5, .4, -.3, .85, -.6, .7, .3], [1.25, -.02, -.5, -.32, .5, -.5, .6, -.4, .7, .4]], PR: [[0, 'ball'], [.84, 'ball'], [.89, 'flat'], [1.05, 'rest']], ev: [[.38, 'pin'], [.72, 'cloth'], [.84, 'cloth']],
   },
+  /* заряд прижимают к стене двумя руками, потом правая включает приёмник */
+  chg: {
+    d: 2, lim: .5, L: [[0, -.14, -.5, -.26, -.25, -.85, .45, 1, 0, 0], [.4, -.085, -.17, -.4, -.25, -.85, .45, 1, .1, 0], [.62, -.082, -.13, -.475, -.25, -.85, .45, 1, .1, 0], [1.5, -.082, -.132, -.478, -.25, -.85, .45, 1, .1, 0], [1.75, -.13, -.25, -.4, -.25, -.85, .45, 1, .1, 0], [2, -.16, -.5, -.28, -.25, -.85, .45, 1, 0, 0]], PL: [[0, 'tray'], [.5, 'flat'], [1.6, 'rest']],
+    R: [[0, .14, -.5, -.26, .25, -.85, .45, -1, 0, 0], [.4, .085, -.17, -.4, .25, -.85, .45, -1, .1, 0], [.62, .082, -.13, -.475, .25, -.85, .45, -1, .1, 0], [1.02, .082, -.132, -.478, .25, -.85, .45, -1, .1, 0], [1.2, .085, -.12, -.36, .4, -.7, .6, -.5, .75, .4], [1.36, .055, -.115, -.4, .4, -.7, .6, -.5, .75, .4], [1.55, .075, -.13, -.36, .4, -.7, .6, -.5, .75, .4], [2, .17, -.5, -.28, .25, -.85, .45, -.5, .5, .3]], PR: [[0, 'tray'], [.5, 'flat'], [1.2, 'pinch'], [1.6, 'rest']], ev: [[.12, 'cloth'], [.6, 'tape'], [.95, 'tape'], [1.38, 'mode']],
+    P: [[0, .0, -.52, -.34, .6], [.4, .0, -.135, -.44, .18], [.62, 0, -.1, -.52, 0], [1.5, 0, -.1, -.52, 0], [2, 0, -.1, -.52, 0]],
+  },
+  /* пульт: достать, взвести, нажать */
+  det: {
+    d: 1.3, lim: .4, L: [[0, -.2, -.6, -.2, -.5, -.8, .4, .3, .7, .6], [1.3, -.2, -.6, -.2, -.5, -.8, .4, .3, .7, .6]], PL: [[0, 'rest']],
+    R: [[0, .22, -.5, -.26, .55, -.75, .4, -.3, .8, -.2], [.34, .1, -.135, -.37, .62, -.66, .42, -.25, .85, -.35], [.58, .1, -.13, -.37, .62, -.66, .42, -.25, .85, -.35], [.66, .1, -.136, -.368, .62, -.66, .42, -.25, .85, -.35], [.9, .1, -.13, -.37, .62, -.66, .42, -.25, .85, -.35], [1.3, .22, -.5, -.26, .55, -.75, .4, -.3, .8, -.2]], PR: [[0, 'dtA'], [.5, 'dtA'], [.62, 'dtB'], [.85, 'dtA']], ev: [[.14, 'cloth'], [.46, 'mode'], [.62, 'dry']],
+  },
 };
 const _hv = Array.from({ length: 6 }, () => new THREE.Vector3());
 class Hands {
@@ -103,7 +116,7 @@ class Hands {
     mk('cap0', L.g, P => P.add(new THREE.CylinderGeometry(.0215, .0215, .014, 24).rotateX(Math.PI / 2), wht)); p.cap0.position.set(-.043, -.032, .066);
     mk('cap', R.g, P => P.add(new THREE.CylinderGeometry(.0215, .0215, .014, 24).rotateX(Math.PI / 2), wht)); p.cap.position.set(.05, -.055, .02);
     mk('pill', g, P => { for (const [x, y] of [[0, 0], [.004, .012]]) P.add(new THREE.CylinderGeometry(.0045, .0045, .003, 12).rotateZ(Math.PI / 2).translate(x, y, 0), wht); });
-    const nd = p.nade = new THREE.Group(), nm = ASSETS.ok ? new THREE.Mesh(ASSETS.geo.nade, MAT.tNade) : new THREE.Mesh(new THREE.SphereGeometry(.034, 14, 12).scale(1, 1.25, 1), MAT.gTan); nm.rotation.x = Math.PI / 2; nd.add(nm); nd.position.set(.05, -.036, .018); R.g.add(nd);
+    const nd = p.nade = new THREE.Group(), nm = ASSETS.ok ? new THREE.Mesh(ASSETS.geo.nade, MAT.tNade) : new THREE.Mesh(new THREE.SphereGeometry(.034, 14, 12).scale(1, 1.25, 1), MAT.gTan); nm.rotation.x = Math.PI / 2; nd.add(nm); nd.position.set(.05, -.036, .018); R.g.add(nd); this.nm = nm; this.nk = 'f1'; const ch = p.chg = new THREE.Group(); { const q = Charges.model(); ch.add(q.m); this.led = [q.led, q.gl]; } g.add(ch); const dt = p.det = new THREE.Group(); if (ASSETS.ok && ASSETS.geo.det) dt.add(new THREE.Mesh(ASSETS.geo.det, MAT.tDet)); dt.position.set(.044, -.036, .012); dt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 1, 0), V3(1, 0, 0), V3(0, 0, -1))); R.g.add(dt);
     mk('ring', L.g, P => { P.add(new THREE.TorusGeometry(.0125, .0013, 8, 24), MAT.gSteel); P.add(new THREE.CylinderGeometry(.001, .001, .032, 6).rotateZ(Math.PI / 2).translate(.028, 0, 0), MAT.gSteel); }); p.ring.position.set(-.034, -.058, .02);
     g.traverse(o => { o.layers.set(layer); o.castShadow = false; o.frustumCulled = false; }); g.visible = false; this.k = [[], []]; this.pq = [{}, {}];
   }
@@ -136,7 +149,8 @@ class Hands {
       if (t < .8) an = { p: cp, off: p.cap.position, k: smooth(.12, .3, t) * (1 - smooth(.62, .76, t)), th }; this.hand(R, A.R, A.PR, t, 1, A, an); p.btl.visible = true; p.cap0.visible = t <= .5; p.cap.visible = t < .79 && t > .5; 
       const f = clamp((t - 1.0) / .14); p.pill.visible = t > 1.0 && t < 1.52; p.pill.position.lerpVectors(at(V3(), L.g, -.043, -.032, .062), at(V3(), R.g, .024, -.018, .004), f * f); p.pill.quaternion.copy(R.g.quaternion);
     } else this.hand(R, A.R, A.PR, t, 1, A);
-    if (n === 'nade') { p.nade.visible = t < A.rel; p.ring.visible = t > .38 && t < 1; }
+    if (n === 'chg') { const v = trk(A.P, t, this._cv ??= []); p.chg.visible = t < 1.5; for (const o of this.led) o.visible = t > 1.38; p.chg.position.set(v[0], v[1], v[2]); p.chg.rotation.set(Math.PI / 2 - v[3], 0, 0); } if (n === 'det') p.det.visible = true;
+    if (n === 'nade') { if (this.nk !== this.nkv) { this.nkv = this.nk; const q = boomMesh(this.nk); this.nm.geometry = q.geometry; this.nm.material = q.material; this.nm.position.set(0, 0, this.nk === 'f1' ? 0 : -.008); } p.nade.visible = t < A.rel; p.ring.visible = t > .38 && t < 1; }
   }
 }
 

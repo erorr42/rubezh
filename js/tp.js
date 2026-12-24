@@ -1,11 +1,11 @@
 'use strict';
 /* Действия бойца со стороны: лечение, перезарядка, граната, нож, перелезание.
    Движения те же, что видит сам игрок: дорожки ACTS, KANIM и reloadPose ставятся к плечам модели, а запястья и повороты кистей передаются скелету. */
-const TPA = ['', 'reload', 'medkit', 'bandage', 'splint', 'pills', 'nade', 'vault', 'l1', 'l2', 'h', 'draw', 'insp', 'reloadE', 'cyc'], TPK = new Set(['l1', 'l2', 'h', 'draw', 'insp']);
+const TPA = ['', 'reload', 'medkit', 'bandage', 'splint', 'pills', 'nade', 'vault', 'l1', 'l2', 'h', 'draw', 'insp', 'reloadE', 'cyc', 'chg', 'det', 'glr', 'rpgl'], TPK = new Set(['l1', 'l2', 'h', 'draw', 'insp']);
 /* что сейчас делает игрок: [номер, доля 0..1000, высота препятствия в см] */
 function tpPack(P) {
   const o = (n, u, x = 0) => [TPA.indexOf(n), Math.round(clamp(u) * 1000), Math.round(x * 100)], K = P.knife, a = K.anim;
-  if (P.vault) return o('vault', P.vault.t, P.vault.b.y); if (P.use) return o(P.use.kind, P.use.t / P.use.d); if (P.thr) return o('nade', P.thr.t / P.thr.d); if (P.rl) return P.rl.tube ? o('reload', P.rl.end ? 1 : P.rl.u) : o(P.rl.empty ? 'reloadE' : 'reload', P.rl.t / P.rl.d); if (P.kOn && a) return o(K.an, K.t / a.d); if (!P.kOn && P.gun.cyc) return o('cyc', P.gun.cyc.t / P.gun.w.cyc); return [0, 0, 0];
+  if (P.vault) return o('vault', P.vault.t, P.vault.b.y); if (P.use) return o(P.use.kind, P.use.t / P.use.d); if (P.thr) return o('nade', P.thr.t / P.thr.d, Object.keys(NADES).indexOf(P.thr.k) / 100); if (P.rl?.gl) return o('glr', P.rl.t / P.rl.d); if (P.rpg?.ld) return o('rpgl', P.rpg.ld.t / RPG.d); if (P.rl) return P.rl.tube ? o('reload', P.rl.end ? 1 : P.rl.u) : o(P.rl.empty ? 'reloadE' : 'reload', P.rl.t / P.rl.d); if (P.kOn && a) return o(K.an, K.t / a.d); if (!P.alt && P.gun.cyc) return o('cyc', P.gun.cyc.t / P.gun.w.cyc); return [0, 0, 0];
 }
 class Tp {
   constructor(body) {
@@ -19,10 +19,11 @@ class Tp {
     const a = TPA[n | 0] || '', A = ACTS[a], at = this.b.j[J.neck], near = snd && at.distanceTo(G.cam.position) < 22, C = k => near && SND.click(k, at); u = clamp(u);
     if (A) { if (this.last !== a || u * A.d < this.t - .3) this.ev = 0; this.last = a; this.t = u * A.d; while (A.ev && this.ev < A.ev.length && this.t >= A.ev[this.ev][0]) C(A.ev[this.ev++][1]); }
     this.wl = clamp((this.wl || 0) + (A ? dt : -dt) / .26); this.w = ease(this.wl); if (!this.wl && !A) this.last = '';
-    if (this.last) { if (!this.H) { this.H = new Hands(0); this.bare(this.H.root); this.fH.add(this.H.root); } this.H.root.visible = true; this.H.apply(this.last, Math.min(this.t, ACTS[this.last].d)); /* рукав модели толще, чем у рук от первого лица */ const P = this.H.p; P.wrap.scale.x *= 1.24; P.wrap.scale.z *= 1.24; P.board.scale.set(1.2, 1, 1.2); } this.fH.visible = this.w > .12;
+    if (this.last) { if (!this.H) { this.H = new Hands(0); this.bare(this.H.root); this.fH.add(this.H.root); } this.H.root.visible = true; if (a === 'nade') this.H.nk = Object.keys(NADES)[Math.round(x * 100)] || 'f1'; this.H.apply(this.last, Math.min(this.t, ACTS[this.last].d)); /* рукав модели толще, чем у рук от первого лица */ const P = this.H.p; P.wrap.scale.x *= 1.24; P.wrap.scale.z *= 1.24; P.board.scale.set(1.2, 1, 1.2); } this.fH.visible = this.w > .12;
     this.hd = this.w * (this.last === 'pills' ? lerp(-.45, .3, smooth(1.2, 1.5, this.t)) : this.last === 'nade' ? 0 : -.5);
     /* перезарядка */
     const rl = !!this.b.gun && (a === 'reload' || a === 'reloadE'); if (rl) { if (!this.rl || u < this.rl.u - .3) this.rl = { s: 0, w: this.rl ? this.rl.w : 0 }; const r = this.rl, E = a === 'reloadE'; r.u = u; r.E = E; r.w = Math.min(1, r.w + dt * 6); for (const [i, t, k] of [[1, this.b.gun.tube ? 9 : .17, 'out'], [2, this.b.gun.tube ? .6 : E ? .56 : .65, this.b.gun.tube ? 'shell' : 'in'], [4, E ? .73 : 9, 'bolt']]) if (u > t && !(r.s & i)) { r.s |= i; C(k); } } else if (this.rl) this.gunBack(); 
+    /* подствольник и РПГ: ствол вверх, левая рука ходит за гранатой */ const ld = !!this.b.gun && (a === 'glr' || a === 'rpgl'); if (ld) { const q = this.ld ??= { w: 0, s: 0 }; if (u < (q.u || 0) - .3) q.s = 0; q.u = u; q.r = a === 'rpgl'; q.w = Math.min(1, q.w + dt * 5); for (const [i, t, k] of q.r ? [[1, .4, 'rl1'], [2, .43, 'rl3'], [4, .65, 'rl4']] : [[1, .14, 'pumpb'], [2, .66, 'rl4'], [4, .86, 'pumpf']]) if (u > t && !(q.s & i)) { q.s |= i; C(k); } } else if (this.ld && (this.ld.w -= dt * 5) <= 0) this.ld = null;
     const cy = !!this.b.gun && a === 'cyc'; if (cy) { const p = this.b.gun.tube, c = this.cy ??= { s: 0 }; c.u = u; for (const [i, t, k] of [[1, .18, p ? 'pumpb' : 'boltb'], [2, .53, p ? 'pumpf' : 'boltf']]) if (u > t && !(c.s & i)) { c.s |= i; C(k); } } else if (this.cy) { this.cy = null; this.gunBack(); }
     /* нож */
     this.kw = damp(this.kw, knId ? 1 : 0, 16, dt); if (knId) {
@@ -40,14 +41,15 @@ class Tp {
       const W = WEAPONS[g.build.w], Q = this.Q = reloadPose({ empty: this.rl.E, d: 2.5 }, this.rl.u, rlKind(W), W.side, this.Q || {}), k = (W.side ? .7 : 1) * (g.tube ? this.rl.w : 1); Q.h *= g.tube ? this.rl.w : 1; setCover(g, Q.cov || 0); this.rg = g; g.mb ??= g.mag.position.clone(); const bz = V3(0, 0, W.side ? 0 : g.butt || .24), b0 = bz.clone().applyQuaternion(R.gunQ).add(R.gp);
       e.set(Q.g[0] * k, Q.g[1] * k, Q.g[2] * k); q.setFromEuler(e); R.gunQ.multiply(q); R.gp.copy(b0).sub(bz.applyQuaternion(R.gunQ)).addScaledVector(R.U, -.05 * Q.h); g.mag.position.set(g.mb.x + Q.m[0], g.mb.y + Q.m[1], g.mb.z + Q.m[2]); g.mag.rotation.set(Q.m[3], 0, Q.m[4]); g.mag.visible = Q.old || Q.neu; g.bolt.position.z = Q.b * g.boltTravel;
     }
+    if (this.ld) { const w = ease(clamp(this.ld.w)), r = this.ld.r; e.set((r ? .62 : .3) * w, (r ? .25 : .1) * w, (r ? -.1 : -.45) * w); q.setFromEuler(e); R.gunQ.multiply(q); R.gp.addScaledVector(R.U, (r ? -.3 : -.03) * w).addScaledVector(R.F, (r ? .12 : 0) * w).addScaledVector(R.R, (r ? -.06 : 0) * w); if (g.rpg) { const m = g.mag, k = smooth(.43, .65, this.ld.u); m.position.z = -.211 - .47 * (1 - k); m.visible = this.ld.u > .4; } }
     if (this.cy) setCyc(g, cycPose(this.cy.u, g.tube, this.cq ??= {}), this.kn ??= V3());
     if (vt > 0) { e.set(.45, s.yaw + .5, -.2); q.setFromEuler(e); R.gp.lerp(to(.24, -.26, .12), vt); R.gunQ.slerp(q, vt); }
   }
   /* запястье модели: хват ладони (82 мм к пальцам, 43 мм от ладони) встаёт туда, где предмет c в кисти от первого лица */
   wrist(h, T, q, c) { h.g.updateWorldMatrix(true, false); T.set(c[0] * h.s - .036 * h.s, c[1] + .076, c[2]).applyMatrix4(h.g.matrixWorld); return h.g.getWorldQuaternion(q); }
   arms(R, s, vt) {
-    const j = R.j, N = j[J.neck], q = Tp.q, T = Tp.p ??= V3(), e = Tp.e, L = j[J.hL], Rr = j[J.hR]; this.on = this.w > 0 || this.kw > .01 || !!this.rl || !!this.cy || vt > 0; if (!this.on) return;
-    const base = HOLD.left(R.gun); this.hq[0].copy(R.gunQ).multiply(base.q); this.hq[1].copy(R.gunQ).multiply(HOLD.r.q); this.pR.copy(R.R).multiplyScalar(.7).addScaledVector(R.U, -1); this.pL.copy(R.R).multiplyScalar(-.4).addScaledVector(R.U, -1);
+    const j = R.j, N = j[J.neck], q = Tp.q, T = Tp.p ??= V3(), e = Tp.e, L = j[J.hL], Rr = j[J.hR]; this.on = this.w > 0 || this.kw > .01 || !!this.rl || !!this.cy || !!this.ld || vt > 0; if (!this.on) return;
+    const base = HOLD.left(R.gun); if (this.ld && R.gun) { /* рука: к подсумку на поясе и обратно к стволу */ const g = R.gun, u = this.ld.u, w = ease(clamp(this.ld.w)), dn = smooth(.08, .24, u) * (1 - smooth(.27, .41, u)), f = g.rpg ? .27 + .44 * (1 - smooth(.43, .65, u)) : g.gl ? g.gl.end - .02 : .4, k = w * smooth(.04, .14, u) * (1 - smooth(.72, .92, u)); T.set(-.05, (g.gl ? g.gl.y : 0) - .06, -f).applyQuaternion(R.gunQ).add(R.gp); L.lerp(T, k); T.copy(N).addScaledVector(R.R, -.2).addScaledVector(R.U, -.52).addScaledVector(R.F, .16); L.lerp(T, dn * w); } this.hq[0].copy(R.gunQ).multiply(base.q); this.hq[1].copy(R.gunQ).multiply((R.gun?.holdR || HOLD.r).q); this.pR.copy(R.R).multiplyScalar(.7).addScaledVector(R.U, -1); this.pL.copy(R.R).multiplyScalar(-.4).addScaledVector(R.U, -1);
     const put = (i, w, t, r) => { (i ? Rr : L).lerp(t, w); this.hq[i].slerp(r, w); }, frame = (f, p) => { e.set(p, s.yaw, 0); f.quaternion.setFromEuler(e); f.position.copy(N).addScaledVector(R.U, .175).addScaledVector(R.F, .08); f.updateMatrixWorld(true); };
     if (this.cy && this.cq) { const g = R.gun, c = this.cq; if (g.fore) L.add(T.set(0, 0, g.fore.position.z).applyQuaternion(R.gunQ)); else if (c.h > 0) { const B = (g.hB ??= gunHolds(g, WEAPONS[g.build.w]).B), r = B.q.clone(), p = this.kn.clone().add(B.p).add(Tp.wr().applyQuaternion(r)).applyQuaternion(R.gunQ).add(R.gp); put(1, c.h, p, HOLD.from(1, r.premultiply(R.gunQ))); } }
     if (this.rl) { /* левая рука ведёт магазин */

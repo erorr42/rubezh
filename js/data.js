@@ -85,6 +85,8 @@ const M = {
   fg_stub: { slot: 'foregrip', n: 'Magpul RVG короткая', ergo: 3, rec: -3, w: .08, st: 'stub' },
   fg_afg: { slot: 'foregrip', n: 'Угловая Magpul AFG-2', ergo: 5, rec: -2, w: .09, st: 'afg' },
   fg_bip: { slot: 'foregrip', n: 'Сошки Harris', ergo: -6, rec: -2, w: .35, st: 'bipod', bipod: 1 },
+  fg_m203: { slot: 'foregrip', n: 'Подствольник M203', ergo: -9, rec: -8, w: 1.4, st: 'gl', gl: 'm406' },
+  fg_gp25: { slot: 'foregrip', n: 'Подствольник ГП-25', ergo: -9, rec: -8, w: 1.5, st: 'gl', gl: 'vog' },
   // --- приклады
   st_ctr: { slot: 'stock', n: 'Magpul MOE SL', ergo: 8, rec: -22, w: .25, st: 'ctr' },
   st_moe: { slot: 'stock', n: 'Magpul MOE SL (песочный)', ergo: 10, rec: -20, w: .23, st: 'moe' },
@@ -144,13 +146,13 @@ const GR = ['gr_std', 'gr_ergo', 'gr_rub'];
 /* recV/recH — градусы на выстрел; moa — базовая кучность; f0 — где начинается ствол в модели */
 const WEAPONS = {
   m4: { n: 'M4A1', sub: 'штурмовая винтовка', cal: '5.56x45', plat: 'ar', rpm: 800, modes: ['auto', 'semi'], ergo: 46, recV: .52, recH: .2, moa: 1.6, w: 1.9, rl: 2.5, zeros: [50, 100, 200, 300, 400, 500],
-    slots: { muzzle: MZ, barrel: ['ar_b10', 'ar_b14', 'ar_b18'], handguard: ['hg_poly', 'hg_ris', 'hg_dd', 'hg_mlok', 'hg_mlokt'], foregrip: FG, tactical: TACT, optic: RIFLE_OPT, mag: ['mg_ar20', 'mg_ar30', 'mg_ar40', 'mg_ar60'], grip: GR, stock: ['st_ctr', 'st_moe', 'st_prs', 'st_none'] },
+    slots: { muzzle: MZ, barrel: ['ar_b10', 'ar_b14', 'ar_b18'], handguard: ['hg_poly', 'hg_ris', 'hg_dd', 'hg_mlok', 'hg_mlokt'], foregrip: [...FG, 'fg_m203'], tactical: TACT, optic: RIFLE_OPT, mag: ['mg_ar20', 'mg_ar30', 'mg_ar40', 'mg_ar60'], grip: GR, stock: ['st_ctr', 'st_moe', 'st_prs', 'st_none'] },
     def: { muzzle: 'mz_bird', barrel: 'ar_b14', handguard: 'hg_ris', foregrip: 'fg_vert', tactical: 'tc_peq', optic: 'op_eo', mag: 'mg_ar30', grip: 'gr_std', stock: 'st_ctr', ammo: 'm855' } },
   ak74: { n: 'АК-74М', sub: 'автомат Калашникова', cal: '5.45x39', plat: 'ak', rpm: 650, modes: ['auto', 'semi'], ergo: 40, recV: .5, recH: .22, moa: 2.4, w: 2.3, rl: 2.8, zeros: [50, 100, 200, 300, 400, 500],
-    slots: { muzzle: ['mz_none', 'mz_ak', 'mz_brake', 'mz_sup', 'mz_supk'], barrel: ['ak_b31', 'ak_b41'], handguard: ['hg_akp', 'hg_akw', 'hg_akz'], foregrip: FG, tactical: TACT, optic: [...RIFLE_OPT, 'op_pso'], mag: ['mg_ak20', 'mg_ak30', 'mg_ak45', 'mg_ak60'], grip: GR, stock: ['st_akp', 'st_akw', 'st_pt1', 'st_ctr', 'st_none'] },
+    slots: { muzzle: ['mz_none', 'mz_ak', 'mz_brake', 'mz_sup', 'mz_supk'], barrel: ['ak_b31', 'ak_b41'], handguard: ['hg_akp', 'hg_akw', 'hg_akz'], foregrip: [...FG, 'fg_gp25'], tactical: TACT, optic: [...RIFLE_OPT, 'op_pso'], mag: ['mg_ak20', 'mg_ak30', 'mg_ak45', 'mg_ak60'], grip: GR, stock: ['st_akp', 'st_akw', 'st_pt1', 'st_ctr', 'st_none'] },
     def: { muzzle: 'mz_ak', barrel: 'ak_b41', handguard: 'hg_akp', foregrip: 'fg_none', tactical: 'tc_none', optic: 'op_okp', mag: 'mg_ak30', grip: 'gr_std', stock: 'st_akp', ammo: 'ps' } },
   akm: { n: 'АКМ', sub: 'автомат Калашникова', cal: '7.62x39', plat: 'ak', rpm: 600, modes: ['auto', 'semi'], ergo: 38, recV: .78, recH: .32, moa: 2.8, w: 2.4, rl: 2.8, zeros: [50, 100, 200, 300, 400],
-    slots: { muzzle: ['mz_none', 'mz_ak', 'mz_brake', 'mz_sup', 'mz_supk'], barrel: ['ak_b31', 'ak_b41'], handguard: ['hg_akw', 'hg_akp', 'hg_akz'], foregrip: FG, tactical: TACT, optic: [...RIFLE_OPT, 'op_pso'], mag: ['mg_ak20', 'mg_ak30', 'mg_ak45'], grip: GR, stock: ['st_akw', 'st_akp', 'st_pt1', 'st_ctr', 'st_none'] },
+    slots: { muzzle: ['mz_none', 'mz_ak', 'mz_brake', 'mz_sup', 'mz_supk'], barrel: ['ak_b31', 'ak_b41'], handguard: ['hg_akw', 'hg_akp', 'hg_akz'], foregrip: [...FG, 'fg_gp25'], tactical: TACT, optic: [...RIFLE_OPT, 'op_pso'], mag: ['mg_ak20', 'mg_ak30', 'mg_ak45'], grip: GR, stock: ['st_akw', 'st_akp', 'st_pt1', 'st_ctr', 'st_none'] },
     def: { muzzle: 'mz_none', barrel: 'ak_b41', handguard: 'hg_akw', foregrip: 'fg_none', tactical: 'tc_none', optic: 'op_iron', mag: 'mg_ak30', grip: 'gr_std', stock: 'st_akw', ammo: 'ps' } },
   sr25: { n: 'SR-25', sub: 'марксманская винтовка', cal: '7.62x51', plat: 'ar', big: 1, rpm: 420, modes: ['semi'], ergo: 38, recV: 1.35, recH: .4, moa: 1, w: 2.7, rl: 2.9, zeros: [50, 100, 200, 300, 400, 500, 600],
     slots: { muzzle: MZ, barrel: ['sr_b16', 'sr_b20'], handguard: ['hg_ris', 'hg_dd', 'hg_mlok', 'hg_mlokt'], foregrip: FG, tactical: TACT, optic: RIFLE_OPT, mag: ['mg_sr10', 'mg_sr20'], grip: GR, stock: ['st_ctr', 'st_moe', 'st_prs'] },
@@ -172,6 +174,26 @@ const WEAPONS = {
     slots: { muzzle: ['mz_none', 'mz_supk'], barrel: ['gl_b1', 'gl_b2'], tactical: TACT, optic: ['op_iron', 'op_rmr'], mag: ['mg_gl17', 'mg_gl33'] },
     def: { muzzle: 'mz_none', barrel: 'gl_b1', tactical: 'tc_light', optic: 'op_iron', mag: 'mg_gl17', ammo: 'pst' } },
 };
+/* взрывчатка: s — короткое имя, fuse — замедлитель, r — радиус осколков, dmg — урон в упор, ruin — сила пролома, v — скорость, drag — сопротивление,
+   boost — разгон двигателем, arm — с какой дальности взводится, life — самоликвидация, jet — длина струи за преградой */
+const BOOM = {
+  f1: { n: 'Ф-1', s: 'Ф-1', d: 'осколочная', fuse: 3.4, r: 14, dmg: 78, ruin: 1 },
+  smk: { n: 'Дымовая M18', s: 'Дым', d: 'закрывает обзор на полминуты', fuse: 1.7, life: 36 },
+  fls: { n: 'Светошумовая M84', s: 'Светошум', d: 'слепит и глушит', fuse: 1.7 },
+  vog: { n: 'ВОГ-25', s: 'ВОГ-25', r: 10.5, dmg: 66, ruin: .84, v: 76, drag: .0009, arm: 10, life: 14 },
+  m406: { n: '40 мм M406', s: 'M406', r: 10.5, dmg: 66, ruin: .84, v: 76, drag: .0009, arm: 10, life: 14 },
+  pg7: { n: 'РПГ-7', s: 'РПГ-7', r: 9, dmg: 105, ruin: 1.35, v: 115, boost: 380, drag: .0007, arm: 5, life: 4.5, jet: 5 },
+  chg: { n: 'Заряд', s: 'заряд', r: 8, dmg: 105, ruin: 1.55, jet: 3 },
+};
+/* ручные гранаты: вид — где лежит в подсумке */
+const NADES = { f1: 'nade', smk: 'smk', fls: 'fls' };
+/* наборы взрывчатки: p — рейд и оборона, d — дуэль */
+const BKITS = {
+  asl: { n: 'Штурмовик', d: 'ослепить, зайти в дом, перебежать открытое место', p: { nade: 2, fls: 2, smk: 2, chg: 1 }, d2: { nade: 1, fls: 1, smk: 1, chg: 1 } },
+  rpg: { n: 'Гранатомётчик', d: 'проломить стену издалека', rpg: 1, p: { nade: 1, smk: 1, rk: 3 }, d2: { smk: 1, rk: 1 } },
+  sap: { n: 'Подрывник', d: 'свои проходы сквозь стены', p: { nade: 3, smk: 1, chg: 3 }, d2: { nade: 1, smk: 1, chg: 2 } },
+};
+const BKIT_N = { nade: 'Ф-1', fls: 'Светошумовая', smk: 'Дым', chg: 'Заряд на стену', rk: 'Выстрел к РПГ-7', gl: 'Подствольные' };
 const SLOT_N = { muzzle: 'Дульное устройство', barrel: 'Ствол', handguard: 'Цевьё', foregrip: 'Передняя рукоять', tactical: 'Тактический блок', optic: 'Прицел', mag: 'Магазин', grip: 'Рукоять', stock: 'Приклад', ammo: 'Патрон' };
 const RET_N = { dot: 'Точка', circledot: 'Кольцо с точкой', kobra: 'Т-образная', cross: 'Перекрестие', chevron: 'Шеврон', acog: 'Шеврон с баллистической шкалой', mil: 'Mil-Dot', tree: 'Ёлочка (MRAD)', german: 'German #4', pso: 'ПСО' };
 const RET_COL = { 'Красный': '#ff2a18', 'Зелёный': '#35ff4a', 'Янтарный': '#ffb020', 'Голубой': '#40d0ff', 'Чёрный': '#000000' };
