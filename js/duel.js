@@ -2,7 +2,7 @@
 /* Дуэль: каждый сам за себя, число побед и длину раунда выбирает хост. Раунды ведёт хост, номер рейда меняется каждый раунд,
    поэтому опоздавшие сообщения прошлого раунда отбрасываются сами. */
 const DUEL_W = [3, 5, 10, 15, 25], DUEL_T = [60, 120, 180, 300], DUEL_CD = 3.5;
-const duelRule = r => ({ w: DUEL_W.includes(r?.w) ? r.w : 5, t: DUEL_T.includes(r?.t) ? r.t : 120 }); // чужие и сохранённые значения только из списка
+const duelRule = r => ({ w: DUEL_W.includes(r?.w) ? r.w : 5, t: DUEL_T.includes(r?.t) ? r.t : 120, m: duelMap(r?.m) }); // чужие и сохранённые значения только из списка
 const Duel = {
   ph: 'wait', t: 0, n: 0, sc: {}, who: {}, fin: false, win: null, settle: 0,
   pref: duelRule(STORE.get('duel', {})), rule: duelRule(), // выбор хоста и правила идущей дуэли

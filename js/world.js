@@ -10,9 +10,9 @@ const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand' };
 const tmpM = {};
 
 class World {
-  constructor(kind, tod) {
-    this.kind = kind; this.scene = new THREE.Scene(); this.boxes = []; this.cs = 6; this.half = kind === 'range' ? 460 : kind === 'duel' ? 60 : 135; this.gw = Math.ceil(this.half * 2 / this.cs); this.grid = new Array(this.gw * this.gw); this.geo = {}; this.rng = mkRng(1337); this.loot = []; this.targets = []; this.coverPts = []; this.stampId = 0; this.zones = [];
-    this.buildHeight(); kind === 'range' ? buildRange(this) : kind === 'duel' ? buildDuel(this) : buildTown(this); this.placeProps(); this.rng = mkRng(4242); this.wet = tod === 'over'; this.finish(); setupSky(this, tod); if (this.wet) this.rain();
+  constructor(kind, tod, map) {
+    this.kind = kind; this.dm = kind === 'duel' ? DMAPS[duelMap(map)] : null; this.scene = new THREE.Scene(); this.boxes = []; this.cs = 6; this.half = kind === 'range' ? 460 : kind === 'duel' ? 60 : 135; this.gw = Math.ceil(this.half * 2 / this.cs); this.grid = new Array(this.gw * this.gw); this.geo = {}; this.rng = mkRng(1337); this.loot = []; this.targets = []; this.coverPts = []; this.stampId = 0; this.zones = [];
+    this.buildHeight(); kind === 'range' ? buildRange(this) : this.dm ? this.dm.build(this) : buildTown(this); this.placeProps(); this.rng = mkRng(4242); this.wet = tod === 'over'; this.finish(); setupSky(this, tod); if (this.wet) this.rain();
   }
   /* --- рельеф --- */
   buildHeight() {
@@ -21,7 +21,7 @@ class World {
   }
   rawH(x, z) {
     if (this.kind === 'range') { const d = Math.max(0, Math.abs(x) - 26); return Math.min(9, d * .22) + (fbm(x / 200 + 5, z / 200 + 5, 8, 4, 201) - .5) * Math.min(3, d * .2) + (z < -418 ? (-418 - z) * .7 : 0); }
-    if (this.kind === 'duel') { const q = Math.max(Math.abs(x) - 28, Math.abs(z) - 21); return q <= 0 ? 0 : smooth(0, 28, q) * (2 + fbm(x / 270 + .5, z / 270 + .5, 9, 4, 205) * 7); }
+    if (this.kind === 'duel') { const m = this.dm, q = Math.max(Math.abs(x) - m.x - 2, Math.abs(z) - m.z - 2), y = m.h ? m.h(x, z) : 0; return q <= 0 ? y : y * smooth(9, 0, q) + smooth(0, 28, q) * (2 + fbm(x / 270 + .5, z / 270 + .5, 9, 4, 205) * 7); }
     const e = Math.max(Math.abs(x), Math.abs(z)), k = smooth(78, 128, e), n = fbm(x / 270 + .5, z / 270 + .5, 6, 5, 205); const road = Math.min(1, Math.max(smooth(6, 26, Math.abs(z)), 0)); const r2 = z > 0 ? smooth(6, 26, Math.abs(x + 20)) : 1;
     return (k * (n * 13 + 1) + (n - .5) * .9 * smooth(0, 1, k + .25)) * road * r2;
   }
@@ -68,14 +68,14 @@ class World {
   surf(x, z) { if (this.kind === 'range') return z > -3 && Math.abs(x) < 14 ? 'asphalt' : Math.abs(x) < 24 ? 'dirt' : 'grass'; if (this.kind !== 'duel' && (Math.abs(z) < 4 || (z > 0 && Math.abs(x + 20) < 3))) return 'asphalt'; return this.splat(x, z)[0] > .5 ? 'dirt' : 'grass'; }
   splat(x, z) { // [грунт, асфальт]
     const n = fbm(x / 270 + .5, z / 270 + .5, 24, 4, 211) - .5; if (this.kind === 'range') return [smooth(28, 22, Math.abs(x) + n * 14) * .85, z > -3 && z < 14 && Math.abs(x) < 14 ? 1 : 0];
-    if (this.kind === 'duel') return [smooth(6, -3, Math.max(Math.abs(x) - 26, Math.abs(z) - 19) + n * 22) * .95, 0];
+    if (this.dm) { let d = this.dm.green ? smooth(.1, .2, n) * .75 : smooth(6, -3, Math.max(Math.abs(x) - this.dm.x, Math.abs(z) - this.dm.z) + n * 22) * .95; if (this.dm.green) for (const q of this.zones) d = Math.max(d, smooth(3, -1, Math.max(Math.abs(x - q.x) - q.w, Math.abs(z - q.z) - q.d) + n * 8) * q.k); return [d, 0]; }
     let a = smooth(4.4, 3.7, Math.abs(z) + n * 1.4); if (z > 0) a = Math.max(a, smooth(3.5, 2.8, Math.abs(x + 20) + n * 1.4)); let d = smooth(8, 4, Math.abs(z) + n * 9); if (z > 0) d = Math.max(d, smooth(7, 3, Math.abs(x + 20) + n * 8)); for (const q of this.zones) { const e = Math.max(Math.abs(x - q.x) - q.w, Math.abs(z - q.z) - q.d); d = Math.max(d, smooth(5, -2, e + n * 12) * q.k); } return [Math.max(d, smooth(.14, .24, n) * .7), a];
   }
   /* --- столкновения персонажа --- */
   resolve(p, r, hgt, step) {
     const L = this.near(p.x, p.z, r + .2, this._nb ??= []); let hit = false;
     for (let k = 0; k < 3; k++) { let any = false; for (const b of L) { if (b.y + b.hy <= p.y + step || b.y - b.hy >= p.y + hgt) continue; const dx = p.x - b.x, dz = p.z - b.z; let lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c; const cx = clamp(lx, -b.hx, b.hx), cz = clamp(lz, -b.hz, b.hz); let ox = lx - cx, oz = lz - cz; const d2 = ox * ox + oz * oz; if (d2 >= r * r) continue; if (d2 > 1e-8) { const d = Math.sqrt(d2), m = (r - d) / d; ox *= m; oz *= m; } else { const px = b.hx - Math.abs(lx), pz = b.hz - Math.abs(lz); if (px < pz) { ox = (px + r) * Math.sign(lx || 1); oz = 0; } else { oz = (pz + r) * Math.sign(lz || 1); ox = 0; } } p.x += ox * b.c + oz * b.s; p.z += -ox * b.s + oz * b.c; any = hit = true; } if (!any) break; }
-    const m = this.half - 6; if (this.kind === 'range') { p.x = clamp(p.x, -15, 15); p.z = clamp(p.z, -405, 12); } else if (this.kind === 'duel') { p.x = clamp(p.x, -25.5, 25.5); p.z = clamp(p.z, -18.5, 18.5); } else { p.x = clamp(p.x, -m, m); p.z = clamp(p.z, -m, m); } return hit;
+    const m = this.half - 6; if (this.kind === 'range') { p.x = clamp(p.x, -15, 15); p.z = clamp(p.z, -405, 12); } else if (this.kind === 'duel') { const X = this.dm.x - .5, Z = this.dm.z - .5; p.x = clamp(p.x, -X, X); p.z = clamp(p.z, -Z, Z); } else { p.x = clamp(p.x, -m, m); p.z = clamp(p.z, -m, m); } return hit;
   }
   /* опора под ногами и потолок */
   floor(x, z, y, r = .2, step = .45) { let g = this.h(x, z), phys = null, ceil = 1e9; for (const b of this.near(x, z, r, this._nf ??= [])) { const dx = x - b.x, dz = z - b.z, lx = Math.abs(dx * b.c - dz * b.s), lz = Math.abs(dx * b.s + dz * b.c); if (lx > b.hx + r || lz > b.hz + r) continue; const top = b.y + b.hy, bot = b.y - b.hy; if (top <= y + step) { if (top > g) { g = top; phys = b.phys; } } else if (bot > y + .3) ceil = Math.min(ceil, bot); } return { y: g, phys: phys || this.surf(x, z), ceil }; }
@@ -108,7 +108,7 @@ class World {
     this.lod = [];
     const R = this.rng, H = this.half, rg = this.kind === 'range', du = this.kind === 'duel';
     // деревья
-    const pines = [], leafs = []; const want = rg ? 460 : du ? 190 : 620; for (let i = 0; i < want * 5 && pines.length + leafs.length < want; i++) { const x = (R() * 2 - 1) * (H - 3), z = rg ? 30 - R() * 480 : (R() * 2 - 1) * (H - 3); if (du ? Math.abs(x) < 29 && Math.abs(z) < 22 : rg ? Math.abs(x) < 31 || Math.abs(x) > 95 : Math.max(Math.abs(x), Math.abs(z)) < 80 && R() > .1) continue; if (!rg && !du && (Math.abs(z) < 9 || (z > 0 && Math.abs(x + 20) < 8))) continue; const c = 3.6; if (this.near(x, z, c).some(b => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.ex), Math.max(0, Math.abs(z - b.z) - b.ez)) < (b.tree ? 1.6 : c))) continue; const y = this.h(x, z), s = .75 + R() * .6, pn = fbm(x / 270 + .5, z / 270 + .5, 9, 2, 231) > .47; (pn ? pines : leafs).push([x, y, z, s, R() * 6.28]); this.collider(x, y + 3, z, .2 * s, 3.2, .2 * s, 0, 'wood', { tree: 1 }); }
+    const pines = [], leafs = []; for (const [x, z, pn, s, a, low] of this.plant || []) { const y = this.h(x, z); (pn ? pines : leafs).push([x, y - (low ? .35 : 0), z, s, a]); if (!low) this.collider(x, y + 3, z, .2 * s, 3.2, .2 * s, 0, 'wood', { tree: 1 }); } const want = rg ? 460 : du ? 190 : 620; for (let i = 0; i < want * 5 && pines.length + leafs.length < want; i++) { const x = (R() * 2 - 1) * (H - 3), z = rg ? 30 - R() * 480 : (R() * 2 - 1) * (H - 3); if (du ? Math.abs(x) < this.dm.x + 3 && Math.abs(z) < this.dm.z + 3 : rg ? Math.abs(x) < 31 || Math.abs(x) > 95 : Math.max(Math.abs(x), Math.abs(z)) < 80 && R() > .1) continue; if (!rg && !du && (Math.abs(z) < 9 || (z > 0 && Math.abs(x + 20) < 8))) continue; const c = 3.6; if (this.near(x, z, c).some(b => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.ex), Math.max(0, Math.abs(z - b.z) - b.ez)) < (b.tree ? 1.6 : c))) continue; const y = this.h(x, z), s = .75 + R() * .6, pn = fbm(x / 270 + .5, z / 270 + .5, 9, 2, 231) > .47; (pn ? pines : leafs).push([x, y, z, s, R() * 6.28]); this.collider(x, y + 3, z, .2 * s, 3.2, .2 * s, 0, 'wood', { tree: 1 }); }
     if (ASSETS.ok) this.realTrees(pines, leafs); else {
     const tk = new THREE.CylinderGeometry(.09, .24, 9, 8, 4); tk.translate(0, 4.2, 0); this.inst(mkGeo(tk, .8), MAT.bark, pines, 1.25);
     const card = (w, h, x, y, z, ry, rx) => { const g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0); g.rotateX(rx); g.translate(0, 0, 0); g.rotateY(ry); g.translate(x, y, z); const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < n.count; i++) { const v = new THREE.Vector3(p.getX(i) * .7, 1.1 + (p.getY(i) - y) * .1, p.getZ(i) * .7).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return g; };
