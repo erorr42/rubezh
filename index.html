@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -28,6 +28,7 @@
   <canvas id="fimg"></canvas><div id="fls"></div><div id="ko"></div><div id="vig"></div><div id="dmg"></div><canvas id="comp" width="520" height="34"></canvas>
   <div id="raid"></div>
   <div id="body"><svg viewBox="0 0 60 120" width="76" height="152"><g id="bp"><path data-p="head" d="M23 3h14v15H23z"/><path data-p="thorax" d="M17 21h26v23H17z"/><path data-p="stomach" d="M19 46h22v16H19z"/><path data-p="larm" d="M7 22h8v36H7z"/><path data-p="rarm" d="M45 22h8v36h-8z"/><path data-p="lleg" d="M19 64h10v50H19z"/><path data-p="rleg" d="M31 64h10v50H31z"/></g></svg><div><b id="hpv"></b><div id="fxs"></div><i class="bar"><u id="b1"></u></i><i class="bar"><u id="b2"></u></i><span id="stn"></span></div></div>
+  <div id="whl" hidden></div>
   <div id="wp"><div id="rst"></div><div id="pk"></div><b id="am"></b><span id="wm"></span></div>
   <div id="sq"></div><div id="cdn" role="status"></div><div id="rpc" role="status"></div><div id="toast"></div><div id="act"><span></span><i class="bar"><u></u></i></div><div id="feed"></div>
 </div>
@@ -51,14 +52,14 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><div id="etb"></div><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '25';
+const VER = location.hostname === 'localhost' ? Date.now() : '26';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
-  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'ruin', 'maps', 'duelmaps', 'audio', 'actors', 'ballistics', 'boom', 'player', 'rest', 'launcher', 'bots', 'knife', 'acts', 'tp', 'ui', 'look', 'relay', 'net', 'stat', 'replay', 'duel', 'waves', 'loot', 'credits', 'main'])
+  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'ruin', 'maps', 'duelmaps', 'audio', 'actors', 'ballistics', 'boom', 'player', 'rest', 'launcher', 'bots', 'knife', 'acts', 'tp', 'ui', 'wheel', 'look', 'relay', 'net', 'stat', 'replay', 'duel', 'waves', 'loot', 'credits', 'main'])
     for (let i = 0; ; i++) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER + (i ? '&t=' + i : ''); s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); }); break; } catch (e) { if (i > 3) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); }
   SND.load(VER);
   await loadAssets(VER, k => msg('Загрузка моделей… ' + Math.round(k * 100) + '%'));
