@@ -8,9 +8,9 @@ class Site {
   prop(n, x, y, z, yaw = 0, k = 1, o = {}) { const [px, pz] = this.at(x, z), r = this.W.prop(n, px, this.y + y, pz, this.yaw + yaw, k, { far: 60, ...o }); if (o.b) { const [w, h, d] = o.b; this.box(o.fb || 'wood', x, y, z, w, h, d, { yaw, col: o.fc, phys: o.phys, vis: !r }); } return r; }
   /* стена вдоль оси: ax='x'|'z', c — координата поперёк, a..b вдоль, проёмы [{p, w, y0, y1}] */
   wall(m, ax, c, a, b, y, h, th, ops = [], o = {}) {
-    ops = ops.slice().sort((p, q) => p.p - q.p); let cur = a; const seg = (s, e, y0, y1) => { if (e - s < .01 || y1 - y0 < .01) return; const m0 = (s + e) / 2; ax === 'x' ? this.box(m, m0, y + y0, c, e - s, y1 - y0, th, { ao: y0 < .1 ? .7 : 1, ...o }) : this.box(m, c, y + y0, m0, th, y1 - y0, e - s, { ao: y0 < .1 ? .7 : 1, ...o }); };
+    /* вся стена одного оттенка, иначе куски вокруг проёмов видны заплатками */ o = { tk: .95 + (Math.abs(c * 7.3 + a * 3.1) % 1) * .08, ...o }; ops = ops.slice().sort((p, q) => p.p - q.p); let cur = a; const seg = (s, e, y0, y1) => { if (e - s < .01 || y1 - y0 < .01) return; const m0 = (s + e) / 2; ax === 'x' ? this.box(m, m0, y + y0, c, e - s, y1 - y0, th, { ao: 1, ...o }) : this.box(m, c, y + y0, m0, th, y1 - y0, e - s, { ao: 1, ...o }); };
     for (const q of ops) { const s = q.p - q.w / 2, e = q.p + q.w / 2; seg(cur, s, 0, h); seg(s, e, 0, q.y0 || 0); seg(s, e, q.y1, h); cur = e;
-      if (q.y0 > .3 && !q.raw) { const f = .06, t = th + .06, fr = (p, yy, l, hh) => ax === 'x' ? this.box('wood', p, y + yy, c, l, hh, t, { solid: false, col: 0xcfc8b8 }) : this.box('wood', c, y + yy, p, t, hh, l, { solid: false, col: 0xcfc8b8 }); fr((s + e) / 2, q.y0 - .03, e - s + .16, .05); fr(s + .03, q.y0, f, q.y1 - q.y0); fr(e - .03, q.y0, f, q.y1 - q.y0); fr((s + e) / 2, q.y1 - .05, e - s, .05); if ((s * 7 | 0) % 2) fr((s + e) / 2, q.y0, .04, q.y1 - q.y0); } }
+      if (q.y0 > .3 && !q.raw) { const f = .06, t = th + .06, fr = (p, yy, l, hh) => ax === 'x' ? this.box(o.fm || 'wood', p, y + yy, c, l, hh, t, { solid: false, col: o.fc ?? 0xcfc8b8 }) : this.box(o.fm || 'wood', c, y + yy, p, t, hh, l, { solid: false, col: o.fc ?? 0xcfc8b8 }); fr((s + e) / 2, q.y0 - .03, e - s + .16, .05); fr(s + .03, q.y0, f, q.y1 - q.y0); fr(e - .03, q.y0, f, q.y1 - q.y0); fr((s + e) / 2, q.y1 - .05, e - s, .05); if ((s * 7 | 0) % 2) fr((s + e) / 2, q.y0, .04, q.y1 - q.y0); } }
     seg(cur, b, 0, h);
   }
 }
@@ -42,7 +42,7 @@ const Q = Math.PI / 2, of = m === 'brick' && fl > 1, q = mkRng(Math.abs(x * 31 +
 function stairs(s, x, z0, y, H, w, L) { const n = 13, rh = H / n, st = Math.min(.3, L / n); for (let i = 0; i < n; i++) s.box('concrete', x, y, z0 + 1.0 + (i + .5) * st - .6, w, rh * (i + 1), st); }
 function container(W, x, z, yaw, col, y = 0, open) {
   const s = new Site(W, x, z, yaw, W.h(x, z) + y), w = 2.44, h = 2.6, L = 6.06; const o = { col, phys: 'container' };
-  if (open) { s.box('sheet', -w / 2 + .04, 0, 0, .08, h, L, o); s.box('sheet', w / 2 - .04, 0, 0, .08, h, L, o); s.box('sheet', 0, 0, L / 2 - .04, w, h, .08, o); s.box('sheet', 0, h - .08, 0, w, .08, L, o); s.box('wood', 0, 0, 0, w, .12, L); s.box('sheet', w / 2 + .55, .1, -L / 2 - .2, 1.15, h - .2, .06, { ...o, yaw: .5 }); }
+  if (open) { s.box('sheet', -w / 2 + .04, 0, 0, .08, h, L, o); s.box('sheet', w / 2 - .04, 0, 0, .08, h, L, o); s.box('sheet', 0, 0, L / 2 - .04, w - .16, h - .08, .08, o); s.box('sheet', 0, h - .08, -.01, w - .16, .08, L - .02, o); s.box('wood', 0, .005, -.05, w - .17, .12, L - .12); s.box('sheet', w / 2 + .55, .1, -L / 2 - .2, 1.15, h - .2, .06, { ...o, yaw: .5 }); }
   else s.box('sheet', 0, 0, 0, w, h, L, o);
   for (const a of [-1, 1]) for (const b of [-1, 1]) s.box('metal', a * (w / 2), 0, b * (L / 2), .14, h + .02, .14, { col, solid: false }); for (const a of [-1, 1]) for (const yy of [0, h - .12]) { s.box('metal', a * w / 2, yy, 0, .1, .14, L, { col, solid: false }); s.box('metal', 0, yy, a * L / 2, w, .14, .1, { col, solid: false }); }
   if (!open) for (const a of [-.75, -.3, .3, .75]) s.box('metal', a, .15, -L / 2 - .05, .035, h - .3, .035, { solid: false, col: 0xbbbbbb });

@@ -36,4 +36,4 @@ async function loadAssets(ver, say) {
   if (A.ok) A.props = getFiles(['cars.bin', 'props.bin', ...texFiles(TEXP)], ver).then(() => { A.pok = true; }, e => { console.warn('Обстановка не загрузилась, беру запасную.', e); A.pok = false; });
 }
 /* Один раз создать материалы обстановки, когда она догрузится */
-async function propsReady() { if (!ASSETS.ok) return false; await ASSETS.props; if (ASSETS.pok && !MAT.tUaz) { texMats(TEXP); MAT.tCarGlass = new THREE.MeshStandardMaterial({ color: 0x10161a, roughness: .07, metalness: .2, transparent: true, opacity: .72, envMapIntensity: 1.6 }); } return ASSETS.pok; }
+async function propsReady() { if (!ASSETS.ok) return false; await ASSETS.props; if (ASSETS.pok && !MAT.tUaz) { /* у стола сглажены рёбра, крышка идёт треугольниками: считаем нормали по граням */ { const o = ASSETS.geo.desk, g = o.toNonIndexed(); g.computeVertexNormals(); g.userData = o.userData; g.computeBoundingBox(); ASSETS.geo.desk = g; } texMats(TEXP); MAT.tCarGlass = new THREE.MeshStandardMaterial({ color: 0x10161a, roughness: .07, metalness: .2, transparent: true, opacity: .72, envMapIntensity: 1.6 }); } return ASSETS.pok; }

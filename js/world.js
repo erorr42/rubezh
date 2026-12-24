@@ -6,7 +6,8 @@ const PHYS = {
   sheet: { pen: .02, snd: 'metal', ric: .2, dust: 0x999999, spark: 1 }, container: { pen: 0, thin: .32, snd: 'metal', ric: .22, dust: 0x888888, spark: 1 }, metal: { pen: .0004, snd: 'metal', ric: .55, dust: 0x777777, spark: 1 }, wood: { pen: .0125, snd: 'wood', ric: .02, dust: 0x9a7a55 },
   sand: { pen: .006, snd: 'dirt', ric: 0, dust: 0xb09a70 }, dirt: { pen: 0, snd: 'dirt', ric: .16, dust: 0x6d5a42 }, asphalt: { pen: 0, snd: 'stone', ric: .4, dust: 0x555555 }, steel: { pen: 0, snd: 'gong', ric: .1, dust: 0x777777, spark: 1 }, flesh: { pen: .1, snd: 'flesh', ric: 0, dust: 0x661008 },
 };
-const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand' };
+const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand', paint: 'plaster', wallp: 'plaster', block: 'plaster', tile: 'concrete', parq: 'wood', pine: 'wood', log: 'wood', ring: 'wood', rug: 'sand' };
+const US_OF = { wood: .5, sheet: .5, metal: .6, rust: .6, paint: .5, wallp: .94, tile: 1.667, parq: 1, pine: 1, log: 1, block: .8333 }; // повторов текстуры на метр
 const tmpM = {};
 
 class World {
@@ -41,7 +42,7 @@ class World {
   /* o: {x,y,z — центр низа, w,h,d, yaw, col, uv смещение, phys, solid, vis} */
   box(mat, x, y, z, w, h, d, o = {}) {
     const yaw = o.yaw || 0; if (o.vis !== false) {
-      const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); worldUV(g, o.u || 0, o.v ?? y, o.us || (mat === 'brick' && ASSETS.ok ? .6 : mat === 'wood' ? .5 : mat === 'sheet' ? .5 : mat === 'metal' || mat === 'rust' ? .6 : .34)); tint(g, o.col, this.rng, o.ao); g.rotateY(yaw); g.translate(x, y + h / 2, z); this.addGeo(mat, g);
+      const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); worldUV(g, o.u || 0, o.v ?? y, o.us || (mat === 'brick' && ASSETS.ok ? .6 : US_OF[mat] || .34), mat === 'pine' ? [w, h, d] : null); tint(g, o.col, this.rng, o.ao, o.tk); g.rotateY(yaw); g.translate(x, y + h / 2, z); this.addGeo(mat, g);
     }
     if (o.solid !== false) this.collider(x, y + h / 2, z, w / 2, h / 2, d / 2, yaw, o.phys || PHYS_OF[mat] || mat);
   }
@@ -78,7 +79,7 @@ class World {
     const m = this.half - 6; if (this.kind === 'range') { p.x = clamp(p.x, -15, 15); p.z = clamp(p.z, -405, 12); } else if (this.kind === 'duel') { const X = this.dm.x - .5, Z = this.dm.z - .5; p.x = clamp(p.x, -X, X); p.z = clamp(p.z, -Z, Z); } else { p.x = clamp(p.x, -m, m); p.z = clamp(p.z, -m, m); } return hit;
   }
   /* опора под ногами и потолок */
-  floor(x, z, y, r = .2, step = .45) { let g = this.h(x, z), phys = null, ceil = 1e9; for (const b of this.near(x, z, r, this._nf ??= [])) { const dx = x - b.x, dz = z - b.z, lx = Math.abs(dx * b.c - dz * b.s), lz = Math.abs(dx * b.s + dz * b.c); if (lx > b.hx + r || lz > b.hz + r) continue; const top = b.y + b.hy, bot = b.y - b.hy; if (top <= y + step) { if (top > g) { g = top; phys = b.phys; } } else if (bot > y + .3) ceil = Math.min(ceil, bot); } return { y: g, phys: phys || this.surf(x, z), ceil }; }
+  floor(x, z, y, r = .2, step = .45) { /* потолок считаем почти по центру: край плиты сбоку не должен сажать бойца */ const rc = Math.min(r, .08); let g = this.h(x, z), phys = null, ceil = 1e9; for (const b of this.near(x, z, r, this._nf ??= [])) { const dx = x - b.x, dz = z - b.z, lx = Math.abs(dx * b.c - dz * b.s), lz = Math.abs(dx * b.s + dz * b.c); if (lx > b.hx + r || lz > b.hz + r) continue; const top = b.y + b.hy, bot = b.y - b.hy; if (top <= y + step) { if (top > g) { g = top; phys = b.phys; } } else if (bot > y + .3 && lx < b.hx + rc && lz < b.hz + rc) ceil = Math.min(ceil, bot); } return { y: g, phys: phys || this.surf(x, z), ceil }; }
 
   finish() {
     for (const k in this.geo) { const g = mergeGeometries(this.geo[k]), m = new THREE.Mesh(g, MAT[k]); m.castShadow = m.receiveShadow = true; m.name = 'static_' + k; m.matrixAutoUpdate = false; this.scene.add(m); } this.geo = null;
@@ -161,8 +162,9 @@ const PUDDLE = ` float pw=texture2D(tS,vW*.0113+.37).b*.55+texture2D(tS,vW*.047)
 /* Пучок травы: три карточки с разными снимками из атласа 2 на 2 */
 function tuftGeo() { const L = []; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(1.1, .55, 1, 2), u = g.attributes.uv, n = g.attributes.normal; g.translate(0, .265, 0); g.rotateX((k - 1) * .16); g.translate(0, 0, (k - 1) * .16); g.rotateY(k * 1.05); for (let i = 0; i < u.count; i++) { u.setXY(i, (k % 2 + .004 + u.getX(i) * .992) / 2, ((k >> 1 ? 0 : 1) + .004 + u.getY(i) * .992) / 2); n.setXYZ(i, 0, 1, 0); } L.push(g); } return mergeGeometries(L); }
 const mkGeo = (g, us) => { g = g.index ? g.toNonIndexed() : g; worldUV(g, 0, 0, us); tint(g, 0xffffff, () => .5); return g; };
-function worldUV(g, u0, v0, s) { const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2); g.computeBoundingBox(); const b = g.boundingBox; for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ay > ax && ay > az) { u = p.getX(i) + u0; v = p.getZ(i); } else { u = (ax > az ? p.getZ(i) : p.getX(i)) + u0; v = p.getY(i) - b.min.y + v0; } uv[i * 2] = u * s; uv[i * 2 + 1] = v * s; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-function tint(g, col, R, ao = .82) { const c = new THREE.Color(col ?? 0xffffff), p = g.attributes.position, a = new Float32Array(p.count * 3), k = .92 + R() * .14, b = g.boundingBox; for (let i = 0; i < p.count; i++) { const m = k * (p.getY(i) < b.min.y + .01 ? ao : 1); a[i * 3] = c.r * m; a[i * 3 + 1] = c.g * m; a[i * 3 + 2] = c.b * m; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+/* long — размеры доски: волокна идут вдоль длинной стороны */
+function worldUV(g, u0, v0, s, long) { const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2); g.computeBoundingBox(); const b = g.boundingBox; for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)); let u, v; if (ay > ax && ay > az) { u = p.getX(i) + u0; v = p.getZ(i); } else { u = (ax > az ? p.getZ(i) : p.getX(i)) + u0; v = p.getY(i) - b.min.y + v0; } if (long) { const y = ay > ax && ay > az, a = !y && ax > az ? long[2] : long[0], b = y ? long[2] : long[1]; if (a > b) { const t = u; u = v; v = t; } } uv[i * 2] = u * s; uv[i * 2 + 1] = v * s; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+function tint(g, col, R, ao = .82, tk = 0) { if (!g.boundingBox) g.computeBoundingBox(); const c = new THREE.Color(col ?? 0xffffff), p = g.attributes.position, a = new Float32Array(p.count * 3), q = .92 + R() * .14, k = tk || q, b = g.boundingBox; for (let i = 0; i < p.count; i++) { const m = k * (p.getY(i) < b.min.y + .01 ? ao : 1); a[i * 3] = c.r * m; a[i * 3 + 1] = c.g * m; a[i * 3 + 2] = c.b * m; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
 function rayBox(b, o, d, max) {
   const px = o.x - b.x, py = o.y - b.y, pz = o.z - b.z, ox = px * b.c - pz * b.s, oz = px * b.s + pz * b.c, dx = d.x * b.c - d.z * b.s, dz = d.x * b.s + d.z * b.c; let t0 = -1e9, t1 = max + 100, ax = 0, sg = 0;
   for (let i = 0; i < 3; i++) { const O = i === 0 ? ox : i === 1 ? py : oz, D = i === 0 ? dx : i === 1 ? d.y : dz, h = i === 0 ? b.hx : i === 1 ? b.hy : b.hz; if (Math.abs(D) < 1e-9) { if (Math.abs(O) > h) return null; continue; } let a = (-h - O) / D, c = (h - O) / D, s = -1; if (a > c) { const t = a; a = c; c = t; s = 1; } if (a > t0) { t0 = a; ax = i; sg = s; } if (c < t1) t1 = c; if (t0 > t1) return null; }
