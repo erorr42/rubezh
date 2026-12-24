@@ -2,8 +2,8 @@
 /* Мир: рельеф, коллайдеры (OBB), лучи, навигация, карта рейда и полигон. */
 // физика материалов: pen — метров на единицу пробития, snd — звук попадания, ric — шанс рикошета
 const PHYS = {
-  concrete: { pen: .0017, snd: 'stone', ric: .45, dust: 0xa39c90 }, plaster: { pen: .0062, snd: 'stone', ric: .1, dust: 0xc4baa5 }, brick: { pen: .0032, snd: 'stone', ric: .3, dust: 0xa06a55 },
-  sheet: { pen: .02, snd: 'metal', ric: .2, dust: 0x999999, spark: 1 }, container: { pen: 0, thin: .32, snd: 'metal', ric: .22, dust: 0x888888, spark: 1 }, metal: { pen: .0004, snd: 'metal', ric: .55, dust: 0x777777, spark: 1 }, wood: { pen: .0125, snd: 'wood', ric: .02, dust: 0x9a7a55 },
+  concrete: { pen: .0075, snd: 'stone', ric: .45, dust: 0xa39c90 }, plaster: { pen: .015, snd: 'stone', ric: .1, dust: 0xc4baa5 }, brick: { pen: .0135, snd: 'stone', ric: .3, dust: 0xa06a55 },
+  sheet: { pen: .02, snd: 'metal', ric: .2, dust: 0x999999, spark: 1 }, container: { pen: 0, thin: .32, snd: 'metal', ric: .22, dust: 0x888888, spark: 1 }, metal: { pen: .0004, snd: 'metal', ric: .55, dust: 0x777777, spark: 1 }, wood: { pen: .02, snd: 'wood', ric: .02, dust: 0x9a7a55 },
   sand: { pen: .006, snd: 'dirt', ric: 0, dust: 0xb09a70 }, dirt: { pen: 0, snd: 'dirt', ric: .16, dust: 0x6d5a42 }, asphalt: { pen: 0, snd: 'stone', ric: .4, dust: 0x555555 }, steel: { pen: 0, snd: 'gong', ric: .1, dust: 0x777777, spark: 1 }, flesh: { pen: .1, snd: 'flesh', ric: 0, dust: 0x661008 },
 };
 const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand', paint: 'plaster', wallp: 'plaster', block: 'plaster', tile: 'concrete', parq: 'wood', pine: 'wood', log: 'wood', ring: 'wood', rug: 'sand', pile: 'sand', pipe: 'metal' };
@@ -13,7 +13,7 @@ const tmpM = {};
 class World {
   constructor(kind, tod, map) {
     this.kind = kind; this.dm = kind === 'duel' ? DMAPS[duelMap(map)] : null; this.scene = new THREE.Scene(); this.boxes = []; this.cs = 6; this.half = kind === 'range' ? 460 : kind === 'duel' ? 60 : 135; this.gw = Math.ceil(this.half * 2 / this.cs); this.grid = new Array(this.gw * this.gw); this.geo = {}; this.rng = mkRng(1337); this.loot = []; this.targets = []; this.coverPts = []; this.stampId = 0; this.zones = [];
-    this.buildHeight(); kind === 'range' ? buildRange(this) : this.dm ? this.dm.build(this) : buildTown(this); this.placeProps(); this.rng = mkRng(4242); this.wet = tod === 'over'; this.finish(); setupSky(this, tod); if (this.wet) this.rain();
+    this.buildHeight(); kind === 'range' ? buildRange(this) : this.dm ? this.dm.build(this) : buildTown(this); this.placeProps(); this.rng = mkRng(4242); this.wet = tod === 'over'; this.finish(); this.ruin = new Ruin(this); setupSky(this, tod); if (this.wet) this.rain();
   }
   /* --- рельеф --- */
   buildHeight() {
@@ -33,19 +33,21 @@ class World {
   /* --- геометрия --- */
   addGeo(mat, g) { (this.geo[mat] ??= []).push(g); }
   /* готовый предмет: x, y, z — низ; k — масштаб числом или [x, y, z]; far — с какого расстояния не рисовать. Столкновения ставятся отдельно */
-  prop(name, x, y, z, yaw = 0, k = 1, o = {}) { if (ASSETS.pok) (this.pr ??= []).push({ name, x, y, z, yaw, k: Array.isArray(k) ? k : [k, k, k], ...o }); return !!ASSETS.pok; }
+  prop(name, x, y, z, yaw = 0, k = 1, o = {}) { if (ASSETS.pok) { const q = { name, x, y, z, yaw, k: Array.isArray(k) ? k : [k, k, k], ...o }; (this.pr ??= []).push(q); (this.props ??= []).push(q); } return !!ASSETS.pok; }
   placeProps() {
     this.prL = []; const map = {}, cs = 36, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'); for (const p of this.pr || []) (map[p.name + '|' + Math.floor(p.x / cs) + '|' + Math.floor(p.z / cs)] ??= []).push(p);
-    for (const key in map) { const L = map[key], [n, i, j] = key.split('|'), g = ASSETS.geo[n], im = new THREE.InstancedMesh(g, MAT[g.userData.mat] || MAT.tCarGlass, L.length); L.forEach((p, q) => { M.compose(V3(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx || 0, p.yaw, p.rz || 0)), V3(...p.k)); im.setMatrixAt(q, M); im.setColorAt(q, new THREE.Color(p.col ?? 0xffffff)); }); im.castShadow = !L[0].noshadow; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'prop_' + n; im.userData.c = [(+i + .5) * cs, (+j + .5) * cs]; im.userData.far = L[0].far || 1e4; this.scene.add(im); this.prL.push(im); }
+    for (const key in map) { const L = map[key], [n, i, j] = key.split('|'), g = ASSETS.geo[n], im = new THREE.InstancedMesh(g, MAT[g.userData.mat] || MAT.tCarGlass, L.length); L.forEach((p, q) => { p.im = im; p.ix = q; M.compose(V3(p.x, p.y, p.z), Q.setFromEuler(E.set(p.rx || 0, p.yaw, p.rz || 0)), V3(...p.k)); im.setMatrixAt(q, M); im.setColorAt(q, new THREE.Color(p.col ?? 0xffffff)); }); im.castShadow = !L[0].noshadow; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'prop_' + n; im.userData.c = [(+i + .5) * cs, (+j + .5) * cs]; im.userData.far = L[0].far || 1e4; this.scene.add(im); this.prL.push(im); }
     this.pr = null;
   }
   /* o: {x,y,z — центр низа, w,h,d, yaw, col, uv смещение, phys, solid, vis} */
   box(mat, x, y, z, w, h, d, o = {}) {
-    const yaw = o.yaw || 0; if (o.vis !== false) {
-      const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); worldUV(g, o.u || 0, o.v ?? y, o.us || (mat === 'brick' && ASSETS.ok ? .6 : US_OF[mat] || .34), mat === 'pine' ? [w, h, d] : null); tint(g, o.col, this.rng, o.ao, o.tk); g.rotateY(yaw); g.translate(x, y + h / 2, z); this.addGeo(mat, g);
+    const yaw = o.yaw || 0; let g = null; if (o.vis !== false) {
+      g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); worldUV(g, o.u || 0, o.v ?? y, o.us || (mat === 'brick' && ASSETS.ok ? .6 : US_OF[mat] || .34), mat === 'pine' ? [w, h, d] : null); tint(g, o.col, this.rng, o.ao, o.tk); if (o.grp) g.userData.grp = o.grp; g.rotateY(yaw); g.translate(x, y + h / 2, z); this.addGeo(mat, g);
     }
-    if (o.solid !== false) this.collider(x, y + h / 2, z, w / 2, h / 2, d / 2, yaw, o.phys || PHYS_OF[mat] || mat);
+    if (o.solid !== false) { const b = this.collider(x, y + h / 2, z, w / 2, h / 2, d / 2, yaw, o.phys || PHYS_OF[mat] || mat); if (o.log) b.log = o.log; b.mat = mat; if (g) g.userData.b = b; return b; }
   }
+  /* убрать столкновение совсем */
+  unbox(b) { b.dead = true; this.cells(b.x - b.ex, b.z - b.ez, b.x + b.ex, b.z + b.ez, i => { const L = this.grid[i], k = L ? L.indexOf(b) : -1; if (k >= 0) L.splice(k, 1); }); const k = this.boxes.lastIndexOf(b); if (k >= 0) this.boxes.splice(k, 1); }
   collider(x, y, z, hx, hy, hz, yaw, phys, extra) {
     const b = { x, y, z, hx, hy, hz, c: Math.cos(yaw), s: Math.sin(yaw), phys, st: 0, ...extra }; const ex = Math.abs(b.c) * hx + Math.abs(b.s) * hz, ez = Math.abs(b.s) * hx + Math.abs(b.c) * hz; b.ex = ex; b.ez = ez; this.boxes.push(b);
     this.cells(x - ex, z - ez, x + ex, z + ez, i => { (this.grid[i] ??= []).push(b); }); return b;
@@ -82,7 +84,7 @@ class World {
   floor(x, z, y, r = .2, step = .45) { /* потолок считаем почти по центру: край плиты сбоку не должен сажать бойца */ const rc = Math.min(r, .08); let g = this.h(x, z), phys = null, ceil = 1e9; for (const b of this.near(x, z, r, this._nf ??= [])) { const dx = x - b.x, dz = z - b.z, lx = Math.abs(dx * b.c - dz * b.s), lz = Math.abs(dx * b.s + dz * b.c); if (lx > b.hx + r || lz > b.hz + r) continue; const top = b.y + b.hy, bot = b.y - b.hy; if (top <= y + step) { if (top > g) { g = top; phys = b.phys; } } else if (bot > y + .3 && lx < b.hx + rc && lz < b.hz + rc) ceil = Math.min(ceil, bot); } return { y: g, phys: phys || this.surf(x, z), ceil }; }
 
   finish() {
-    for (const k in this.geo) { const g = mergeGeometries(this.geo[k]), m = new THREE.Mesh(g, MAT[k]); m.castShadow = m.receiveShadow = true; m.name = 'static_' + k; m.matrixAutoUpdate = false; this.scene.add(m); } this.geo = null;
+    this.pieces = {}; for (const k in this.geo) { /* помним, где в общей сетке какой кусок: разрушению это нужно */ const L = []; let at = 0; for (const q of this.geo[k]) { const a = q.attributes.position.array, n = a.length / 3, bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i++) { const c = i % 3; if (a[i] < bb[c]) bb[c] = a[i]; if (a[i] > bb[c + 3]) bb[c + 3] = a[i]; } L.push({ s: at, n, bb, b: q.userData.b, grp: q.userData.grp }); at += n; q.userData = {}; } const g = mergeGeometries(this.geo[k]), m = new THREE.Mesh(g, MAT[k]); m.castShadow = m.receiveShadow = true; m.name = 'static_' + k; m.matrixAutoUpdate = false; this.scene.add(m); const st = this.pieces[k] = new RStore(this.scene, k, m, L); for (const q of L) q.st = st; } this.geo = null;
     const N = this.N, w = N + 1, pos = new Float32Array(w * w * 3), uv = new Float32Array(w * w * 2), sp = new Float32Array(w * w * 3), ix = []; const H = this.half;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * w + i, x = -H + i * this.hs, z = -H + j * this.hs; pos.set([x, this.ht[k], z], k * 3); uv.set([x, z], k * 2); if (i < N && j < N) ix.push(k, k + w, k + 1, k + 1, k + w, k + w + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
@@ -134,8 +136,13 @@ class World {
   wind(m, k, grass) { this.uT ??= { value: 0 }; m.onBeforeCompile = s => { s.uniforms.uT = this.uT; s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `${ASSETS.ok ? '{ vec2 q = vMapUv * vec2(textureSize(map, 0)); float l = .5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q)))); diffuseColor.a *= 1. + max(0., l) * .14; }' : ''}\n#include <alphatest_fragment>`).replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `vec3 transformed=position; vec3 iw=instanceMatrix[3].xyz; float wk=${grass ? 'max(0.,position.y)' : 'position.y*.12'}*${k.toFixed(3)}*${grass ? '1.4' : '1.'}; transformed.x+=sin(uT*1.7+iw.x*.35+position.y*.5+iw.z*.2)*wk; transformed.z+=cos(uT*1.3+iw.z*.4+position.x*.5)*wk*.7;`); }; m.customProgramCacheKey = () => 'w' + k + grass; }
   /* --- навигация: сетка 0.6 м, A* --- */
   buildNav() {
-    const c = this.nc = .6, n = this.nn = Math.floor(this.half * 2 / c), B = this.nav = new Uint8Array(n * n), H = this.half, r = .34; for (const b of this.boxes) { const top = b.y + b.hy, bot = b.y - b.hy; const x0 = Math.max(0, Math.floor((b.x - b.ex - r + H) / c)), x1 = Math.min(n - 1, Math.ceil((b.x + b.ex + r + H) / c)), z0 = Math.max(0, Math.floor((b.z - b.ez - r + H) / c)), z1 = Math.min(n - 1, Math.ceil((b.z + b.ez + r + H) / c)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * c - H, z = (j + .5) * c - H, g = this.h(x, z) + .05; if (top < g + .45 || bot > g + 1.75) continue; const dx = x - b.x, dz = z - b.z, lx = Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hx), lz = Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hz); if (lx * lx + lz * lz < r * r) B[j * n + i] = 1; } }
-    for (let i = 0; i < n; i++) for (let k = 0; k < 14; k++) B[k * n + i] = B[(n - 1 - k) * n + i] = B[i * n + k] = B[i * n + n - 1 - k] = 1; this.gs = new Float32Array(n * n); this.from = new Int32Array(n * n); this.seen = new Int32Array(n * n); this.run = 0; this.flood();
+    const c = this.nc = .6, n = this.nn = Math.floor(this.half * 2 / c); this.nav = new Uint8Array(n * n); this.gs = new Float32Array(n * n); this.from = new Int32Array(n * n); this.seen = new Int32Array(n * n); this.run = 0; this.renav();
+  }
+  /* пересчитать проходимость: всю или в прямоугольнике, где что-то сломали */
+  renav(rx0 = -1e9, rz0 = -1e9, rx1 = 1e9, rz1 = 1e9) {
+    if (!this.nav) return; const c = this.nc, n = this.nn, B = this.nav, H = this.half, r = .34, I0 = clamp(Math.floor((rx0 + H) / c), 0, n - 1), I1 = clamp(Math.ceil((rx1 + H) / c), 0, n - 1), J0 = clamp(Math.floor((rz0 + H) / c), 0, n - 1), J1 = clamp(Math.ceil((rz1 + H) / c), 0, n - 1); for (let j = J0; j <= J1; j++) B.fill(0, j * n + I0, j * n + I1 + 1);
+    for (const b of this.boxes) { if (b.dead) continue; const top = b.y + b.hy, bot = b.y - b.hy; const x0 = Math.max(I0, Math.floor((b.x - b.ex - r + H) / c)), x1 = Math.min(I1, Math.ceil((b.x + b.ex + r + H) / c)), z0 = Math.max(J0, Math.floor((b.z - b.ez - r + H) / c)), z1 = Math.min(J1, Math.ceil((b.z + b.ez + r + H) / c)); for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const x = (i + .5) * c - H, z = (j + .5) * c - H, g = this.h(x, z) + .05; if (top < g + .45 || bot > g + 1.75) continue; const dx = x - b.x, dz = z - b.z, lx = Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hx), lz = Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hz); if (lx * lx + lz * lz < r * r) B[j * n + i] = 1; } }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 14; k++) B[k * n + i] = B[(n - 1 - k) * n + i] = B[i * n + k] = B[i * n + n - 1 - k] = 1; this.flood();
   }
   flood() { // отметить достижимые клетки от дороги
     const n = this.nn, B = this.nav, st = [this.cell(10, 0)]; const R = this.reach = new Uint8Array(n * n); R[st[0]] = 1; while (st.length) { const k = st.pop(); for (const d of [1, -1, n, -n]) if (!B[k + d] && !R[k + d]) { R[k + d] = 1; st.push(k + d); } }

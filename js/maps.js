@@ -3,9 +3,9 @@
 class Site {
   constructor(W, x, z, yaw = 0, y) { this.W = W; this.x = x; this.z = z; this.yaw = yaw; this.y = y ?? W.h(x, z); this.c = Math.cos(yaw); this.s = Math.sin(yaw); }
   at(x, z) { return [this.x + x * this.c + z * this.s, this.z - x * this.s + z * this.c]; }
-  box(m, x, y, z, w, h, d, o = {}) { const [px, pz] = this.at(x, z); this.W.box(m, px, this.y + y, pz, w, h, d, { u: w > d ? x : z, v: y, ...o, yaw: this.yaw + (o.yaw || 0) }); }
+  box(m, x, y, z, w, h, d, o = {}) { const [px, pz] = this.at(x, z); return this.W.box(m, px, this.y + y, pz, w, h, d, { u: w > d ? x : z, v: y, ...o, yaw: this.yaw + (o.yaw || 0) }); }
   /* готовый предмет в координатах здания; b — столкновение [w, h, d] до поворота на четверть, phys */
-  prop(n, x, y, z, yaw = 0, k = 1, o = {}) { const [px, pz] = this.at(x, z), r = this.W.prop(n, px, this.y + y, pz, this.yaw + yaw, k, { far: 60, ...o }); if (o.b) { const [w, h, d] = o.b; this.box(o.fb || 'wood', x, y, z, w, h, d, { yaw, col: o.fc, phys: o.phys, vis: !r }); } return r; }
+  prop(n, x, y, z, yaw = 0, k = 1, o = {}) { const [px, pz] = this.at(x, z), r = this.W.prop(n, px, this.y + y, pz, this.yaw + yaw, k, { far: 60, ...o }); if (o.b) { const [w, h, d] = o.b, b = this.box(o.fb || 'wood', x, y, z, w, h, d, { yaw, col: o.fc, phys: o.phys, vis: !r }); if (r) { b.furn = 1; this.W.props.at(-1).cb = b; } } return r; }
   /* стена вдоль оси: ax='x'|'z', c — координата поперёк, a..b вдоль, проёмы [{p, w, y0, y1}] */
   wall(m, ax, c, a, b, y, h, th, ops = [], o = {}) {
     /* вся стена одного оттенка, иначе куски вокруг проёмов видны заплатками */ o = { tk: .95 + (Math.abs(c * 7.3 + a * 3.1) % 1) * .08, ...o }; ops = ops.slice().sort((p, q) => p.p - q.p); let cur = a; const seg = (s, e, y0, y1) => { if (e - s < .01 || y1 - y0 < .01) return; const m0 = (s + e) / 2; ax === 'x' ? this.box(m, m0, y + y0, c, e - s, y1 - y0, th, { ao: 1, ...o }) : this.box(m, c, y + y0, m0, th, y1 - y0, e - s, { ao: 1, ...o }); };
