@@ -52,14 +52,14 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><div id="etb"></div><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '27';
+const VER = location.hostname === 'localhost' ? Date.now() : '28';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');
   { const P = window.THREE.BufferGeometry.prototype, f = P.toNonIndexed; P.toNonIndexed = function () { return this.index ? f.call(this) : this; }; }
   window.mergeGeometries = (await import('./lib/BufferGeometryUtils.js')).mergeGeometries;
   window.RoundedBoxGeometry = (await import('./lib/RoundedBoxGeometry.js')).RoundedBoxGeometry;
-  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'ruin', 'maps', 'duelmaps', 'quarter', 'audio', 'actors', 'ballistics', 'boom', 'player', 'rest', 'launcher', 'bots', 'knife', 'acts', 'tp', 'ui', 'wheel', 'look', 'relay', 'net', 'stat', 'replay', 'duel', 'waves', 'loot', 'credits', 'main'])
+  for (const f of ['assets', 'data', 'textures', 'guns', 'hands', 'world', 'ruin', 'collapse', 'maps', 'duelmaps', 'quarter', 'audio', 'actors', 'ballistics', 'boom', 'player', 'rest', 'launcher', 'bots', 'tactics', 'knife', 'acts', 'tp', 'ui', 'wheel', 'look', 'relay', 'net', 'stat', 'replay', 'duel', 'waves', 'loot', 'credits', 'main'])
     for (let i = 0; ; i++) try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + VER + (i ? '&t=' + i : ''); s.onload = ok; s.onerror = () => no(new Error('не загрузился js/' + f + '.js')); document.body.append(s); }); break; } catch (e) { if (i > 3) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); }
   SND.load(VER);
   await loadAssets(VER, k => msg('Загрузка моделей… ' + Math.round(k * 100) + '%'));

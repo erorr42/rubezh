@@ -10,7 +10,7 @@ const Wheel = {
     if (gi >= 0) { const g = P.guns[gi]; add('gl', 'Подствольник', (g.glIn | 0) + L.gl, 'J', () => { if (P.alt || P.cur !== gi) { g.glOn = true; g.glR ??= 1; P.swap(gi); } else if (!g.glOn) P.glToggle(); }, !P.alt && P.cur === gi && !!g.glOn, BOOM[g.m.gl.k].n); }
     for (const k in NADES) { const c = L[NADES[k]] | 0; if (c) had[k] = 1; if (had[k]) add(k, BOOM[k].n, c, 'G', () => { P.nk = k; SND.click('cloth'); G.ui.pocket(); G.ui.toast(BOOM[k].n + ': бросить — G'); }, P.nk === k, BOOM[k].d); }
     const own = Charges.own(P).length; if (L.chg || own) had.chg = 1;
-    if (had.chg) { add('chg', 'Заряд на стену', L.chg | 0, 9, () => Duel.frozen || P.startChg(), false, 'поставить, стоя у стены'); add('det', 'Подорвать', own, 0, () => Duel.frozen || P.startDet(), false, own ? 'все поставленные заряды' : 'зарядов на стенах нет'); }
+    if (had.chg) { add('chg', 'Заряд', L.chg | 0, 9, () => Duel.frozen || P.startChg(), false, 'выбрать место на любой поверхности'); add('det', 'Подорвать', own, 0, () => Duel.frozen || P.startDet(), false, own ? 'все поставленные заряды' : 'поставленных зарядов нет'); }
     const h = P.hp; add('medkit', 'Аптечка', Math.max(0, L.medkit.hp | 0), 4, () => P.startUse('medkit'), false, 'лечит раны'); add('bandage', 'Бинт', L.bandage, 5, () => P.startUse('bandage'), false, h.bleeding() ? 'остановить кровь' : 'кровотечения нет'); add('splint', 'Шина', L.splint, 6, () => P.startUse('splint'), false, Object.values(h.frac).some(Boolean) ? 'вылечить перелом' : 'переломов нет'); add('pills', 'Обезболивающее', L.pills, 7, () => P.startUse('pills'), false, 'снимает боль');
     return out;
   },

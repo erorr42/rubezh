@@ -78,11 +78,14 @@ Object.assign(Player.prototype, {
 
   /* ---- заряды ---- */
   startChg() {
-    const ui = this.G.ui; if (this.use || this.rl || this.thr || this.rpg?.ld || this.dead || this.vault || this.swNext !== undefined) return; if (!this.pocket.chg) return ui.toast('Зарядов нет'); if (Charges.own(this).length >= CHG_MAX) return ui.toast('Сначала подорвите установленные: 0'); const s = Charges.spot(this, this.G); if (!s) return ui.toast('Подойдите к стене вплотную');
-    this.unrest(); this.use = { kind: 'chg', n: 'Ставим заряд', d: ACTS.chg.d, t: 0, at: this.pos.clone(), sd: clamp(s.d - .565, -.2, .5) };
+    const ui = this.G.ui; if (this.use || this.rl || this.thr || this.rpg?.ld || this.dead || this.vault || this.swNext !== undefined) return; if (!this.pocket.chg) return ui.toast('Зарядов нет'); if (Charges.own(this).length >= CHG_MAX) return ui.toast('Сначала подорвите установленные: 0');
+    /* сначала выбор места, второе нажатие ставит */ if (this.plc) return this.chgPut(); this.plc = { r: 0, s: null }; this.G.aim = this.G.fire = this.G.fireHit = false; SND.click('cloth');
+  },
+  chgPut() {
+    const s = this.plc?.s; if (!s) return this.G.ui.toast('Наведите на поверхность поближе'); this.plc = null; this.unrest(); this.use = { kind: 'chg', n: 'Ставим заряд', d: ACTS.chg.d, t: 0, at: this.pos.clone(), s, sd: clamp(s.d - .565, -.2, .5) };
   },
   startDet() { const ui = this.G.ui; if (this.use || this.rl || this.thr || this.rpg?.ld || this.dead || this.vault || this.swNext !== undefined) return; if (!Charges.own(this).length) return ui.toast('Установленных зарядов нет'); this.use = { kind: 'det', n: 'Подрыв', d: ACTS.det.d, t: 0 }; },
-  chgDone() { const s = Charges.spot(this, this.G); if (!s) return this.G.ui.toast('Стена далеко: заряд не поставлен'); this.pocket.chg--; Charges.put(s.p, s.n, s.up, this, this.G); this.G.ui.toast('Заряд стоит. Отойдите и нажмите 0'); },
+  chgDone() { const s = this.use?.s; if (!s || !Charges.firm(s.p, s.n, this.G)) return this.G.ui.toast('Поверхности больше нет: заряд не поставлен'); this.pocket.chg--; Charges.put(s.p, s.n, s.up, this, this.G); this.G.ui.toast('Заряд стоит. Отойдите и нажмите 0'); },
 
   /* ---- подствольник ---- */
   glToggle() { const g = this.gun; if (this.alt || this.rl || this.use || this.thr || this.swNext !== undefined) return; if (!g.m.gl) return this.G.ui.toast('Подствольник не установлен'); this.unrest(); g.glOn = !g.glOn; SND.click('mode'); this.G.ui.ammo(); this.G.ui.toast(g.glOn ? `Подствольник, ${GL_RNG[g.glR ??= 1]} м` : 'Основное оружие'); },

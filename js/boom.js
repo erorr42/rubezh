@@ -16,19 +16,27 @@ const Boom = {
   at(k, p, owner, G, n = 0, d = null) {
     const own = owner ? !owner.puppet : !Net.live || Net.host; if (own && Net.live) Net.ev({ t: 'B', id: owner === G.player ? 'p' + Net.id : owner?.nid, k, n, p: arr(p), d: d ? arr(d) : 0 }); if (own) p = V3(...arr(p));
     if (k === 'smk') { Smoke.add(p, G.W); SND.smoke(p); return; } if (k === 'fls') return this.flash(p, owner, G);
-    const B = BOOM[k]; SND.blast(p, k); FX.blast(p, B, d); G.noise(p, 130 + (B.ruin > 1.1 ? 40 : 0), null); this.hurt(k, p, owner, G, d); if (own) G.W.ruin.blast(p, B.ruin);
+    const B = BOOM[k]; SND.blast(p, k); FX.blast(p, B, d); G.noise(p, 130 + (B.ruin > 1.1 ? 40 : 0), null); this.hurt(k, p, owner, G, d); if (own) { G.W.ruin.who = owner; G.W.ruin.wt = 6; G.W.ruin.blast(p, B.ruin); }
+  },
+  /* сколько взрыва дойдёт от o до q. Стена, которую этот же взрыв проламывает, не спасает: в пролом летят и удар, и обломки */
+  pass(p, o, q, F, G) {
+    const d = V3().subVectors(q, o), s = o.clone(); let l = d.length() - .05, f = 1; if (l < .05) return 1; d.normalize();
+    for (let n = 0; n < 5 && l > 0; n++) { const h = G.W.ray(s, d, l, true); if (!h) return f; const b = h.box; if (!b || h.ground) return 0; const e = s.clone().addScaledVector(d, h.t).distanceTo(p);
+      if (b.pl && b.rt) { const R = b.rt.T.r * F * (1.12 - b.rt.th * .5); if (e < R * 1.15) f *= .8; else if (e < R * 1.7) f *= .4; else return 0; } else if (b.furn) f *= .7; else return 0; s.addScaledVector(d, h.t2 + .01); l -= h.t2 + .01; }
+    return l > 0 ? 0 : f;
   },
   /* осколки и удар: каждый компьютер считает только своих бойцов */
   hurt(k, p, owner, G, d) {
     const B = BOOM[k], o = p.clone(), R = B.r; if (d) o.addScaledVector(d, -.12); o.y += .2; { const w = G.W.ray(p, V3(0, 1, 0), .25); if (w) o.y = p.y + Math.max(0, w.t - .04); }
     for (const a of G.actors) {
-      if (a.dead || a.puppet || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; let n = 0, top = 'thorax', tk = 0; const was = a.hp.total();
+      if (a.dead || a.puppet || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; let n = 0, top = 'thorax', tk = 0, air = 0; const was = a.hp.total();
       const hit = (pt, f) => { const pr = pt === 'thorax' && a.armor?.body ? .35 : pt === 'head' && a.armor?.helm ? .4 : 1; f *= pr; a.hp.damage(pt, f); if (Math.random() < .5) a.hp.bleed[pt] = 1; if (f > tk) { tk = f; top = pt; } if (!n++) Struck(a, 'thorax', V3().subVectors(c, p).normalize(), 1.6); };
       for (const [j, pt] of [[2, 'head'], [1, 'thorax'], [0, 'stomach'], [11, 'lleg'], [12, 'rleg'], [6, 'rarm'], [5, 'larm']]) { if (a.hp.dead) break; const q = a.rig.j[j];
         /* струя кумулятивного заряда идёт сквозь стену */ if (d && B.jet && (pt === 'thorax' || pt === 'head' || pt === 'stomach')) { const v = V3().subVectors(q, p), t = v.dot(d); if (t > -.4 && t < B.jet && v.addScaledVector(d, -t).length() < .34 + t * .05) { hit(pt, 190); continue; } }
-        if (!G.W.los(o, q) || Math.random() > clamp(1.25 - ds / (R * .79))) continue; hit(pt, B.dmg * Math.pow(1 - ds / (R + 1), 1.7) * rnd(.6, 1.2)); }
+        const ps = this.pass(p, o, q, B.ruin, G); if (pt === 'thorax') air = ps; if (!ps || Math.random() > clamp(1.25 - ds / (R * .79))) continue; hit(pt, ps * B.dmg * Math.pow(1 - ds / (R + 1), 1.7) * rnd(.6, 1.2)); }
+      /* ударная волна вблизи: броня от неё не спасает */ if (B.wave && !a.hp.dead && air && ds < B.wave) { const f = air * B.blow * Math.pow(1 - ds / B.wave, .8); const nk = a.hp.nok; /* в упор — насмерть, без нокаута */ if (f > 100) a.hp.nok = true; a.hp.damage('thorax', f); a.hp.nok = nk; if (f > tk) { tk = f; top = 'thorax'; } n++; }
       if (n) a.onHit({ part: a.hp.dead ? 'thorax' : top, dmg: tk, boom: 1, bk: k, owner, dist: owner?.pos ? owner.pos.distanceTo(p) : ds, ammo: { n: B.s }, pen: true, p: p.clone(), o: p.clone(), lost: Math.max(0, was - (a.hp.dead ? 0 : a.hp.total())) }, V3().subVectors(c, o).normalize().multiplyScalar(4), G);
-      if (a === G.player && !a.dead) { a.shake = Math.max(a.shake, (1.4 - ds / 11) * Math.min(1.3, B.ruin + .2)); if (ds < 9) SND.ring(); if (ds < 6 && B.ruin > 1.1 && G.W.los(o, a.eye)) { a.conc = Math.max(a.conc || 0, 3.2 - ds * .4); SND.deaf(3); } }
+      if (a === G.player && !a.dead) { a.shake = Math.max(a.shake, (1.4 - ds / 11) * Math.min(1.3, B.ruin + .2)); if (ds < 9) SND.ring(); if (ds < 6 && B.ruin > 1.1 && this.pass(p, o, a.eye, B.ruin, G)) { a.conc = Math.max(a.conc || 0, 3.2 - ds * .4); SND.deaf(3); } }
     }
   },
   /* светошумовая: сила зависит от расстояния, взгляда и преград */
@@ -38,7 +46,7 @@ const Boom = {
       if (a.dead || a.puppet || a.ko || a.kind === 'dummy') continue; const e = a === G.player ? a.eye : a.rig.j[2], ds = e.distanceTo(p); if (ds > 26) continue; const see = G.W.los(o, e) ? 1 - Smoke.cover(o, e) : 0, near = clamp(1.25 - ds / 17), D = V3().subVectors(p, e).normalize(), f = -(Math.sin(a.yaw) * D.x + Math.cos(a.yaw) * D.z) * Math.cos(a.pitch || 0) + Math.sin(a.pitch || 0) * D.y, k = near * see * lerp(.3, 1, smooth(-.35, .55, f));
       if (ds < 1.6 && !Duel.mate(owner?.nid, a.nid) && see) { a.hp.damage('thorax', 6); a.hp.pain = Math.max(a.hp.pain, 20); }
       if (a === G.player) { const loud = Math.max(near * (see ? 1 : .35), 0); if (loud > .12) SND.deaf(1 + loud * 6); if (loud > .3) { a.shake = Math.max(a.shake, loud * .8); } if (k > .06) this.blind(k, G); }
-      else if (k > .15) a.stunned?.(k, p);
+      else { /* свои предупреждены и отворачиваются */ const q = a.shy > 0 ? k * .2 : k; if (q > .15) a.stunned?.(q, p); }
     }
   },
   /* слепота игрока: белое пятно и застывший кадр, который медленно гаснет */
@@ -106,6 +114,7 @@ const Shells = {
 
 /* ---- заряды на стену ---- */
 const CHG_MAX = 3;
+const CHG_REACH = 2.6;
 const Charges = {
   list: [], n: 0, reset() { this.list = []; },
   /* шашки, приёмник с антенной и лампочкой */
@@ -114,11 +123,19 @@ const Charges = {
     const K = this.kit ??= (() => { const P = new Parts(14); P.add(Geo.box(.062, .022, .046, 0, .062, -.03, 0, .004), MAT.gTan); P.add(Geo.box(.05, .003, .03, 0, .0745, -.03, 0, .001), MAT.gPoly); P.add(new THREE.CylinderGeometry(.0016, .0012, .12, 6).rotateX(.5).translate(.024, .125, .02), MAT.gPoly); P.add(new THREE.CylinderGeometry(.003, .003, .012, 8).translate(.024, .078, -.006), MAT.gSteel); const g = P.build(); g.traverse(o => { if (o.geometry) o.geometry.userData.keep = 1; }); return g; })(); m.add(K.clone());
     const led = new THREE.Mesh(this.lg ??= new THREE.SphereGeometry(.0042, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a18, toneMapped: false })); led.position.set(-.018, .077, .03); m.add(led); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.flash, color: 0xff3018, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); gl.position.copy(led.position).y += .006; gl.scale.setScalar(.07); m.add(gl); return { m, led, gl };
   },
-  /* куда ляжет заряд: точка и нормаль поверхности перед глазами */
-  spot(P, G) { const f = V3(0, -.075, -1).normalize().applyQuaternion(P.cam.quaternion), h = G.W.ray(P.eye, f, 1.15); if (!h || h.box?.tree || h.box?.target) return null; const p = P.eye.clone().addScaledVector(f, h.t); if (h.n.y > .8) p.y += .002; return { p, d: h.t * .982, n: h.n.clone(), up: V3(0, 1, 0).applyQuaternion(P.cam.quaternion) }; },
+  /* куда ляжет заряд: любая поверхность под прицелом, до которой можно дотянуться или докинуть; r — поворот */
+  spot(P, G, r = 0) { const f = V3(0, 0, -1).applyQuaternion(P.cam.quaternion), h = G.W.ray(P.eye, f, CHG_REACH); if (!h || h.box?.target) return null; const p = P.eye.clone().addScaledVector(f, h.t); if (h.n.y > .8) p.y += .002; return { p, d: h.t * .982, n: h.n.clone(), up: V3(0, 1, 0).applyQuaternion(P.cam.quaternion).applyAxisAngle(h.n, r) }; },
+  /* держится ли ещё поверхность под точкой */
+  firm(p, n, G) { return !!G.W.ray(p.clone().addScaledVector(n, .08), n.clone().negate(), .2); },
+  /* прозрачный образец показывает, где и как встанет заряд */
+  aim(G) {
+    const P = G.player, q = P.plc; if (q && (P.dead || P.ko || P.use || P.thr || P.rl || P.vault || P.swNext !== undefined || P.rpg?.ld || !P.pocket.chg || Duel.frozen)) P.plc = null; if (!P.plc) { if (this.gh) this.gh.m.visible = false; return; }
+    if (!this.gh) { const { m, led, gl } = this.model(), M = this.gm ??= new THREE.MeshBasicMaterial({ color: 0x7fe08c, transparent: true, opacity: .68, depthWrite: false }); m.remove(gl); m.remove(led); gl.material.dispose(); led.material.dispose(); m.traverse(o => { if (o.isMesh) { o.material = M; o.castShadow = o.receiveShadow = false; } }); this.gh = { m }; }
+    if (this.gh.m.parent !== G.W.scene) G.W.scene.add(this.gh.m); const s = q.s = this.spot(P, G, q.r); this.gh.m.visible = !!s; if (s) this.set({ m: this.gh.m, p: s.p, q: s.n, up: s.up });
+  },
   put(p, n, up, owner, G, id = 0) {
     const own = !owner.puppet; if (own) { id = this.n = this.n % 9999 + 1; if (Net.live) Net.ev({ t: 'P', id: owner === G.player ? 'p' + Net.id : owner.nid, n: id, p: arr(p), q: arr(n), r: arr(up) }); } const { m, led, gl } = this.model();
-    G.W.scene.add(m); const c = { m, k: 'chg', n: id, p: p.clone(), q: n.clone(), up: up.clone(), owner, t: rnd(1), led, gl, v: V3() }; this.set(c); this.list.push(c); return c;
+    G.W.scene.add(m); const c = { m, k: 'chg', n: id, p: p.clone(), q: n.clone(), up: up.clone(), owner, t: rnd(1), led, gl, v: V3() }; this.set(c); /* далеко от рук: последний метр летит */ if (own && owner === G.player) { const e = owner.eye, l = e.distanceTo(p); if (l > 1.15) { c.fly = 0; c.from = e.clone().lerp(p, 1.0 / l); c.m.position.copy(c.from); } } this.list.push(c); return c;
   },
   set(c) { const y = c.q, z = (this._z ??= V3()).copy(c.up).addScaledVector(y, -c.up.dot(y)); if (z.lengthSq() < .01) z.set(0, 0, 1).addScaledVector(y, -y.z); z.normalize().negate(); const x = (this._x ??= V3()).crossVectors(y, z); c.m.quaternion.setFromRotationMatrix((this._m ??= new THREE.Matrix4()).makeBasis(x, y, z)); c.m.position.copy(c.p); },
   own(P) { return this.list.filter(c => c.owner === P); },
@@ -129,7 +146,7 @@ const Charges = {
   take(c, G) { if (Net.live) Net.ev({ t: 'A', o: c.owner === G.player ? 'p' + Net.id : c.owner.nid, n: c.n }); this.drop(c); G.player.pocket.chg++; G.ui.pocket(); },
   gone(o, n) { const c = this.list.find(c => c.owner === o && c.n === n); if (c) this.drop(c); },
   update(dt, G) {
-    for (const c of this.list) { c.t += dt; const on = c.t % 1.1 < .12; c.led.visible = c.gl.visible = on;
+    this.aim(G); for (const c of this.list) { c.t += dt; if (c.fly !== undefined) { c.fly += dt / .22; if (c.fly >= 1) { c.fly = undefined; c.m.position.copy(c.p); SND.click('can', c.p); } else c.m.position.lerpVectors(c.from, c.p, c.fly); } const on = c.t % 1.1 < .12; c.led.visible = c.gl.visible = on;
       /* стену под зарядом выбили: он падает */ if (c.fall) { c.v.y -= 9.81 * dt; c.p.addScaledVector(c.v, dt); const f = G.W.floor(c.p.x, c.p.z, c.p.y + .1, .05, .1).y; if (c.p.y <= f) { c.p.y = f; c.fall = false; SND.click('can', c.p); } this.set(c); } else if ((c.ck = (c.ck || 0) - dt) < 0) { c.ck = .4; const d = (this._r ??= V3()).copy(c.q).negate(), o = (this._o ??= V3()).copy(c.p).addScaledVector(c.q, .08); if (!G.W.ray(o, d, .2)) { c.p.addScaledVector(c.q, .1); c.up.copy(Math.abs(c.q.y) > .5 ? c.up : c.q); c.q.set(0, 1, 0); c.v.set(0, 0, 0); c.fall = true; } } }
   },
 };

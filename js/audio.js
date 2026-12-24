@@ -82,6 +82,8 @@ const SND = {
     if (!this.ctx) return; const { g, t } = this.out(pos, k > .35 ? 2.7 * k : 1.6 * k, .3 * k, 8), c = kind === 'wood' ? 'wood' : kind === 'metal' ? 'metal' : 'stone'; if (k > .35) { this.burst(g, t + .03, 'lowpass', 420, 60, .7, .12, .9 + k * .7, 1.3); if (c !== 'metal') this.burst(g, t + .12, 'bandpass', 1500, 380, .5, .1, 1.1 * k + .3, .32); } if (!this.rec) return;
     for (let i = 0, n = Math.round(4 + 15 * k); i < n; i++) { const q = (k > .35 ? .16 : 0) + Math.pow(Math.random(), 1.4) * (.25 + 1.9 * k); /* кирпич сыплется уже после удара */ this.clip(g, t + q, c, rnd(.3, .9) * (1 - q * .32), { rate: rnd(.5, .95), lp: c === 'metal' ? 0 : 5200 }); if (i % 3 === 0) this.clip(g, t + q + .1, 'dirt', rnd(.15, .4), { rate: rnd(.8, 1.4) }); }
   },
+  /* глухой удар рухнувшей плиты */
+  quake(pos, k) { if (!this.ctx) return; const { g, t } = this.out(pos, 3 * k, .35, 14); this.tone(g, t, 'sine', 62, 24, .7, 1.2); this.burst(g, t, 'lowpass', 190, 40, .7, .01, 1.5, 1.5); this.burst(g, t + .1, 'lowpass', 700, 120, .5, .3, 2.6, .5); },
   chunk(pos, c, s) { if (!this.ctx || !this.rec || this.ctx.currentTime < (this.chT || 0)) return; this.chT = this.ctx.currentTime + .035; const { g, t } = this.out(pos, .5, .05, 3); this.clip(g, t, c, clamp(s * 5, .12, .6), { rate: clamp(1.5 - s * 5, .7, 1.4) * rnd(.9, 1.1), dur: .2 }); },
   /* взрыв вида k: у ручной гранаты свой звук, у подствольной короче, у ракеты и заряда тяжелее и с осыпью */
   blast(pos, k) {

@@ -182,8 +182,8 @@ const BOOM = {
   fls: { n: 'Светошумовая M84', s: 'Светошум', d: 'слепит и глушит', fuse: 1.7 },
   vog: { n: 'ВОГ-25', s: 'ВОГ-25', r: 10.5, dmg: 66, ruin: .84, v: 76, drag: .0009, arm: 10, life: 14 },
   m406: { n: '40 мм M406', s: 'M406', r: 10.5, dmg: 66, ruin: .84, v: 76, drag: .0009, arm: 10, life: 14 },
-  pg7: { n: 'РПГ-7', s: 'РПГ-7', r: 9, dmg: 105, ruin: 1.35, v: 115, boost: 380, drag: .0007, arm: 5, life: 4.5, jet: 5 },
-  chg: { n: 'Заряд', s: 'заряд', r: 8, dmg: 105, ruin: 1.55, jet: 3 },
+  pg7: { n: 'РПГ-7', s: 'РПГ-7', r: 9, dmg: 105, ruin: 1.35, v: 115, boost: 380, drag: .0007, arm: 5, life: 4.5, jet: 5, wave: 4.2, blow: 190 },
+  chg: { n: 'Заряд', s: 'заряд', r: 8, dmg: 105, ruin: 1.55, jet: 3, wave: 5, blow: 230 },
 };
 /* ручные гранаты: вид — где лежит в подсумке */
 const NADES = { f1: 'nade', smk: 'smk', fls: 'fls' };
