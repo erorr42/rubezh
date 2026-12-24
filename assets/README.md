@@ -91,3 +91,5 @@
 | Помпа и патроны дробовика, затвор СВ-98 | Freesound [755495](https://freesound.org/s/755495/), [370344](https://freesound.org/s/370344/), [882671](https://freesound.org/s/882671/), [267895](https://freesound.org/s/267895/) |
 
 5.45x39 без глушителя сделан обработкой записи AR-15.
+
+`snd2.mp3` и `snd2.json` — выстрелы Remington 870, СВ-98 и «Печенега». Они сведены из нескольких записей той же [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0): дробовики Winchester Model 12, Mossberg 190 и Benelli Nova, винтовки Мосина, Springfield 1917 и Tikka T3, карабин СКС.
