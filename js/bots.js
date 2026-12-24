@@ -16,7 +16,7 @@ class Bot {
   loseHelm(d) { this.body.setHelm(false, d); }
   onHit(info, d, G) {
     if (info.helm === 1 && this.kind !== 'dummy') { this.conc = rnd(2.5, 4); this.err.m = 9; this.burst = 0; this.path = null; this.run = false; }
-    this.flinch = .3; this.err.m += 2.2; if (info.owner?.isPlayer) this.lo = info.owner; if (info.owner === G.player) { G.player.hitsN++; G.ui.rangeHit?.(this, info); } if (this.hp.dead && !this.dead) this.die(info, d, G); else if (this.hp.ko > 0) { if (!this.ko) this.fall(d, info); } else if (!this.dead && this.kind !== 'dummy') { if (Math.random() < .7) SND.hurt(this.head()); this.tgt = info.owner && info.owner !== this ? info.owner : this.tgt; if (this.tgt && !this.seen) { this.last.copy(this.tgt.pos); this.seenT = 1; this.state = 'fight'; } this.coverT = 0; }
+    this.flinch = .3; this.err.m += 2.2; if (info.owner?.isPlayer) this.lo = info.owner; if (info.owner === G.player) { Stat.hit(info.sh, info.part); G.ui.rangeHit?.(this, info); } if (this.hp.dead && !this.dead) this.die(info, d, G); else if (this.hp.ko > 0) { if (!this.ko) this.fall(d, info); } else if (!this.dead && this.kind !== 'dummy') { if (Math.random() < .7) SND.hurt(this.head()); this.tgt = info.owner && info.owner !== this ? info.owner : this.tgt; if (this.tgt && !this.seen) { this.last.copy(this.tgt.pos); this.seenT = 1; this.state = 'fight'; } this.coverT = 0; }
   }
   fall(d, info) { this.ko = true; this.path = null; this.rl = 0; this.burst = 0; this.seen = false; this.body.ragdoll(this.vel, d ? d.clone().multiplyScalar(info?.boom ? 4 : 1.8) : null, this.rig.j[info?.part === 'head' ? 2 : 1]); this.vel.set(0, 0, 0); SND.hurt(this.head(), .9); }
   /* лежит без сознания: истекает кровью или приходит в себя */
