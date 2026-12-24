@@ -6,7 +6,7 @@ const PHYS = {
   sheet: { pen: .02, snd: 'metal', ric: .2, dust: 0x999999, spark: 1 }, container: { pen: 0, thin: .32, snd: 'metal', ric: .22, dust: 0x888888, spark: 1 }, metal: { pen: .0004, snd: 'metal', ric: .55, dust: 0x777777, spark: 1 }, wood: { pen: .0125, snd: 'wood', ric: .02, dust: 0x9a7a55 },
   sand: { pen: .006, snd: 'dirt', ric: 0, dust: 0xb09a70 }, dirt: { pen: 0, snd: 'dirt', ric: .16, dust: 0x6d5a42 }, asphalt: { pen: 0, snd: 'stone', ric: .4, dust: 0x555555 }, steel: { pen: 0, snd: 'gong', ric: .1, dust: 0x777777, spark: 1 }, flesh: { pen: .1, snd: 'flesh', ric: 0, dust: 0x661008 },
 };
-const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand', paint: 'plaster', wallp: 'plaster', block: 'plaster', tile: 'concrete', parq: 'wood', pine: 'wood', log: 'wood', ring: 'wood', rug: 'sand' };
+const PHYS_OF = { rust: 'metal', bark: 'wood', glass: 'sheet', fabric: 'sand', paint: 'plaster', wallp: 'plaster', block: 'plaster', tile: 'concrete', parq: 'wood', pine: 'wood', log: 'wood', ring: 'wood', rug: 'sand', pile: 'sand', pipe: 'metal' };
 const US_OF = { wood: .5, sheet: .5, metal: .6, rust: .6, paint: .5, wallp: .94, tile: 1.667, parq: 1, pine: 1, log: 1, block: .8333 }; // повторов текстуры на метр
 const tmpM = {};
 
