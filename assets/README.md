@@ -59,6 +59,13 @@
 | Светошумовая граната M84 | [M84 Stun grenade / Flashbang](https://sketchfab.com/3d-models/x-791856c40ca547648076040540931f30) | leroycake |
 | Заряд на стену | [Makeshift C-4 Explosive](https://sketchfab.com/3d-models/x-b72abe326c5d4bc5affe67e41edb88ad) | lion.gelders |
 | Пульт подрыва | [Militar explosive detonator](https://sketchfab.com/3d-models/x-7ba553cd328a4fa68955dbe15e47ddbe) | oscarroyo4 |
+| БТР-80 | [BTR 80](https://sketchfab.com/3d-models/x-004c8509eb1e4aad8093eba9b4707e79) | davidbroutian |
+| УАЗ-469 | [UAZ 001 УАЗ](https://sketchfab.com/3d-models/x-09016f12adde42e996c29209635e2b92) | hawol |
+| Пулемёт ДШК | [Twin DShK Assault rig.](https://sketchfab.com/3d-models/x-a33c21782c874e508d252ff2f8a6c939) | Sleepykingzzz |
+| Урал-4320 | [Ural 4320](https://sketchfab.com/3d-models/x-f953c51a5dbc4a15949f4dcc0905c4e8) | davidbroutian |
+| Автобусная остановка | [Soviet bus stop](https://sketchfab.com/3d-models/x-ffcf2f95eb1f4005a6e7555c2b6739c3) | Lordies |
+| Трансформаторная будка | [Transformer Booth](https://sketchfab.com/3d-models/x-9d9a74a55f384b6cb80f7453e951f6c8) | S7NDRIK |
+| Прибор ночного видения | [NVG](https://sketchfab.com/3d-models/x-632dac677c02447abf205f503c50613e) | VassKacsoHunor |
 
 Лицензия: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru).
 
@@ -103,3 +110,5 @@
 `snd2.mp3` и `snd2.json` — выстрелы Remington 870, СВ-98 и «Печенега». Они сведены из нескольких записей той же [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) (CC0): дробовики Winchester Model 12, Mossberg 190 и Benelli Nova, винтовки Мосина, Springfield 1917 и Tikka T3, карабин СКС.
 
 `snd3.mp3` и `snd3.json` — взрывчатка: пуск и полёт РПГ, заряжание, подствольник, взрывы, светошумовая, дым, скотч. Freesound, CC0: [725401](https://freesound.org/s/725401/), [249298](https://freesound.org/s/249298/), [182794](https://freesound.org/s/182794/), [840511](https://freesound.org/s/840511/), [162402](https://freesound.org/s/162402/), [187542](https://freesound.org/s/187542/), [854509](https://freesound.org/s/854509/), [163458](https://freesound.org/s/163458/), [551429](https://freesound.org/s/551429/), [187332](https://freesound.org/s/187332/), [752628](https://freesound.org/s/752628/), [737326](https://freesound.org/s/737326/), [734095](https://freesound.org/s/734095/), [132929](https://freesound.org/s/132929/), [560510](https://freesound.org/s/560510/), [223375](https://freesound.org/s/223375/), [565269](https://freesound.org/s/565269/).
+
+`snd4.mp3` и `snd4.json` — техника, крупнокалиберный пулемёт, дождь, гром, ветер, сверчки и совы. Freesound, CC0: [379914](https://freesound.org/s/379914/), [481719](https://freesound.org/s/481719/), [675282](https://freesound.org/s/675282/), [487143](https://freesound.org/s/487143/), [480000](https://freesound.org/s/480000/), [572294](https://freesound.org/s/572294/), [182793](https://freesound.org/s/182793/), [183656](https://freesound.org/s/183656/), [151624](https://freesound.org/s/151624/), [500193](https://freesound.org/s/500193/), [251662](https://freesound.org/s/251662/), [437039](https://freesound.org/s/437039/), [842383](https://freesound.org/s/842383/), [488221](https://freesound.org/s/488221/), [377246](https://freesound.org/s/377246/), [249146](https://freesound.org/s/249146/), [237375](https://freesound.org/s/237375/), [592388](https://freesound.org/s/592388/), [167034](https://freesound.org/s/167034/), [435513](https://freesound.org/s/435513/), [693095](https://freesound.org/s/693095/), [840628](https://freesound.org/s/840628/), [534023](https://freesound.org/s/534023/), [434359](https://freesound.org/s/434359/), [574412](https://freesound.org/s/574412/), [568969](https://freesound.org/s/568969/), [502523](https://freesound.org/s/502523/), [587907](https://freesound.org/s/587907/), [735744](https://freesound.org/s/735744/), [867131](https://freesound.org/s/867131/).

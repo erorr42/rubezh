@@ -61,8 +61,8 @@ const Tactics = {
   },
   /* гранатомёт: по укрытию, за которым сидит цель */
   rocket(g, T, age, G) {
-    if (this.tm < (this.rp || 0)) return false; for (const b of g) {
-      const d = b.pos.distanceTo(T); if (!b.rk || b.th || b.rl || b.prone || b.fk > 0 || d < 15 || d > 90 || age > 10 || age < (d > 40 ? .6 : 1.4)) continue; if (g.some(a => a !== b && a.pos.distanceTo(T) < 8)) continue; const W = G.W, e = V3(b.pos.x, b.pos.y + 1.55, b.pos.z), a = V3(T.x, T.y + 1, T.z), v = V3().subVectors(a, e).normalize(), h = W.ray(e, v, d + 1); if (h && h.t < d - 4) continue;
+    const tv = G.actors.some(a => a.veh && !a.dead && a.pos.distanceTo(T) < 5); if (this.tm < (this.rp || 0) - (tv ? 8 : 0)) return false; for (const b of g) {
+      const d = b.pos.distanceTo(T); if (!b.rk || b.th || b.rl || b.prone || b.fk > 0 || d < 15 || d > (tv ? 130 : 90) || age > 10 || age < (tv ? 0 : d > 40 ? .6 : 1.4)) continue; if (g.some(a => a !== b && a.pos.distanceTo(T) < 8)) continue; const W = G.W, e = V3(b.pos.x, b.pos.y + 1.55, b.pos.z), a = V3(T.x, T.y + 1, T.z), v = V3().subVectors(a, e).normalize(), h = W.ray(e, v, d + 1); if (h && h.t < d - 4 && !h.box?.veh) continue;
       const bk = v.clone().negate(), wl = W.ray(e, bk, 2.4); if (wl) continue; if (G.actors.some(q => q !== b && !q.dead && b.ally(q) && V3().subVectors(q.pos, b.pos).setY(0).length() < 5 && V3().subVectors(q.pos, b.pos).normalize().dot(bk) > .8)) continue;
       b.rt = { t: 0, p: a.addScaledVector(V3(rnd(-1, 1), rnd(-.3, .5), rnd(-1, 1)), b.D.err * .45), d: lerp(1.5, 2.1, 1 - b.skill) * (b.D.react > 1.5 ? 1.15 : 1) }; b.path = null; b.run = false; b.crT = 0; b.lnT = 0; this.rp = this.tm + rnd(14, 24); return true; } return false;
   },

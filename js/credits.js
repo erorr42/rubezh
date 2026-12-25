@@ -46,6 +46,13 @@ const CREDITS = [
   ['Светошумовая граната M84', 'M84 Stun grenade / Flashbang', 'leroycake', '791856c40ca547648076040540931f30'],
   ['Заряд на стену', 'Makeshift C-4 Explosive', 'lion.gelders', 'b72abe326c5d4bc5affe67e41edb88ad'],
   ['Пульт подрыва', 'Militar explosive detonator', 'oscarroyo4', '7ba553cd328a4fa68955dbe15e47ddbe'],
+  ['БТР-80', 'BTR 80', 'davidbroutian', '004c8509eb1e4aad8093eba9b4707e79'],
+  ['УАЗ-469', 'UAZ 001 УАЗ', 'hawol', '09016f12adde42e996c29209635e2b92'],
+  ['Пулемёт ДШК', 'Twin DShK Assault rig.', 'Sleepykingzzz', 'a33c21782c874e508d252ff2f8a6c939'],
+  ['Урал-4320', 'Ural 4320', 'davidbroutian', 'f953c51a5dbc4a15949f4dcc0905c4e8'],
+  ['Автобусная остановка', 'Soviet bus stop', 'Lordies', 'ffcf2f95eb1f4005a6e7555c2b6739c3'],
+  ['Трансформаторная будка', 'Transformer Booth', 'S7NDRIK', '9d9a74a55f384b6cb80f7453e951f6c8'],
+  ['Прибор ночного видения', 'NVG', 'VassKacsoHunor', '632dac677c02447abf205f503c50613e'],
 ];
 function initCredits() {
   const lk = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;

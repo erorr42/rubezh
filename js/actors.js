@@ -68,6 +68,7 @@ class Rig {
     this._e.set(clamp(s.pitch, -1.25, 1.05) * .85 * (1 - (tp?.w || 0) * .6) + (tp?.hd || 0) - px('h') * 1.2 - px('p') * .5, s.yaw + yw * .2, -s.lean * .15 - am * (pis ? .03 : .2) + px('r') * .8 * pg); this.headQ.setFromEuler(this._e);
     /* подъём с земли: из того положения, в котором лежал */
     const w = this.wk; if (w) { w.t += dt / 1.3; const e = ease(clamp(w.t)); j.forEach((p, i) => p.lerpVectors(w.j[i], p, e)); if (w.t >= 1) this.wk = null; }
+    if (s.sit) Veh.sitPose(this, s.sit);
   }
   /* хитбоксы: луч -> ближайшее попадание */
   hit(o, d, max) {

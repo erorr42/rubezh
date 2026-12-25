@@ -16,7 +16,7 @@ const Boom = {
   at(k, p, owner, G, n = 0, d = null) {
     const own = owner ? !owner.puppet : !Net.live || Net.host; if (own && Net.live) Net.ev({ t: 'B', id: owner === G.player ? 'p' + Net.id : owner?.nid, k, n, p: arr(p), d: d ? arr(d) : 0 }); if (own) p = V3(...arr(p));
     if (k === 'smk') { Smoke.add(p, G.W); SND.smoke(p); return; } if (k === 'fls') return this.flash(p, owner, G);
-    const B = BOOM[k]; SND.blast(p, k); FX.blast(p, B, d); G.noise(p, 130 + (B.ruin > 1.1 ? 40 : 0), null); this.hurt(k, p, owner, G, d); if (own) { G.W.ruin.who = owner; G.W.ruin.wt = 6; G.W.ruin.blast(p, B.ruin); }
+    const B = BOOM[k]; SND.blast(p, k); FX.blast(p, B, d); G.noise(p, 130 + (B.ruin > 1.1 ? 40 : 0), null); this.hurt(k, p, owner, G, d); if (own) { G.W.ruin.who = owner; G.W.ruin.wt = 6; G.W.ruin.blast(p, B.ruin); Veh.blast(k, p, owner); }
   },
   /* сколько взрыва дойдёт от o до q. Стена, которую этот же взрыв проламывает, не спасает: в пролом летят и удар, и обломки */
   pass(p, o, q, F, G) {
@@ -29,7 +29,7 @@ const Boom = {
   hurt(k, p, owner, G, d) {
     const B = BOOM[k], o = p.clone(), R = B.r; if (d) o.addScaledVector(d, -.12); o.y += .2; { const w = G.W.ray(p, V3(0, 1, 0), .25); if (w) o.y = p.y + Math.max(0, w.t - .04); }
     for (const a of G.actors) {
-      if (a.dead || a.puppet || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; let n = 0, top = 'thorax', tk = 0, air = 0; const was = a.hp.total();
+      if (a.dead || a.puppet || a.veh?.K.closed || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; let n = 0, top = 'thorax', tk = 0, air = 0; const was = a.hp.total();
       const hit = (pt, f) => { const pr = pt === 'thorax' && a.armor?.body ? .35 : pt === 'head' && a.armor?.helm ? .4 : 1; f *= pr; a.hp.damage(pt, f); if (Math.random() < .5) a.hp.bleed[pt] = 1; if (f > tk) { tk = f; top = pt; } if (!n++) Struck(a, 'thorax', V3().subVectors(c, p).normalize(), 1.6); };
       for (const [j, pt] of [[2, 'head'], [1, 'thorax'], [0, 'stomach'], [11, 'lleg'], [12, 'rleg'], [6, 'rarm'], [5, 'larm']]) { if (a.hp.dead) break; const q = a.rig.j[j];
         /* струя кумулятивного заряда идёт сквозь стену */ if (d && B.jet && (pt === 'thorax' || pt === 'head' || pt === 'stomach')) { const v = V3().subVectors(q, p), t = v.dot(d); if (t > -.4 && t < B.jet && v.addScaledVector(d, -t).length() < .34 + t * .05) { hit(pt, 190); continue; } }
@@ -43,7 +43,7 @@ const Boom = {
   flash(p, owner, G) {
     SND.blast(p, 'fls'); FX.bang(p); G.noise(p, 90, null); const o = p.clone(); o.y += .12;
     for (const a of G.actors) {
-      if (a.dead || a.puppet || a.ko || a.kind === 'dummy') continue; const e = a === G.player ? a.eye : a.rig.j[2], ds = e.distanceTo(p); if (ds > 26) continue; const see = G.W.los(o, e) ? 1 - Smoke.cover(o, e) : 0, near = clamp(1.25 - ds / 17), D = V3().subVectors(p, e).normalize(), f = -(Math.sin(a.yaw) * D.x + Math.cos(a.yaw) * D.z) * Math.cos(a.pitch || 0) + Math.sin(a.pitch || 0) * D.y, k = near * see * lerp(.3, 1, smooth(-.35, .55, f));
+      if (a.dead || a.puppet || a.ko || a.veh?.K.closed || a.kind === 'dummy') continue; const e = a === G.player ? a.eye : a.rig.j[2], ds = e.distanceTo(p); if (ds > 26) continue; const see = G.W.los(o, e) ? 1 - Smoke.cover(o, e) : 0, near = clamp(1.25 - ds / 17), D = V3().subVectors(p, e).normalize(), f = -(Math.sin(a.yaw) * D.x + Math.cos(a.yaw) * D.z) * Math.cos(a.pitch || 0) + Math.sin(a.pitch || 0) * D.y, k = near * see * lerp(.3, 1, smooth(-.35, .55, f));
       if (ds < 1.6 && !Duel.mate(owner?.nid, a.nid) && see) { a.hp.damage('thorax', 6); a.hp.pain = Math.max(a.hp.pain, 20); }
       if (a === G.player) { const loud = Math.max(near * (see ? 1 : .35), 0); if (loud > .12) SND.deaf(1 + loud * 6); if (loud > .3) { a.shake = Math.max(a.shake, loud * .8); } if (k > .06) this.blind(k, G); }
       else { /* свои предупреждены и отворачиваются */ const q = a.shy > 0 ? k * .2 : k; if (q > .15) a.stunned?.(q, p); }

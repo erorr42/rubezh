@@ -51,7 +51,7 @@ class Player {
   wake() { this.down = null; this.hp.ko = 0; this.prT = this.prone = 1; this.crT = this.crouch = 0; this.pitch = 0; this.root.visible = true; this.swp = 1; this.low = 1; this.shake = .5; this.supp = .8; this.sta = Math.min(this.sta, 30); this.hp.pain = Math.max(this.hp.pain, 30); this.ground = true; this.vel.set(0, 0, 0); SND.dull(0); this.G.ui.toast(this.hp.bleeding() ? 'Вы пришли в себя. Остановите кровь: 5 — бинт' : 'Вы пришли в себя'); }
   /* ---- кадр ---- */
   update(dt) {
-    const G = this.G, K = G.key, C = G.cfg; this.t += dt; if (this.dead) { this.dieCam(dt); return; } const g = this.gun, W = G.W, hp = this.hp; hp.tick(dt); if (hp.dead) { this.dead = true; G.playerDead(this.lastHit || { part: 'thorax', bleed: 1 }); return; } if (hp.ko > 0) { if (!this.down) this.fall(); return this.lie(dt); } if (this.down) this.wake(); const pk = hp.pk > 0;
+    const G = this.G, K = G.key, C = G.cfg; this.t += dt; if (this.dead) { this.dieCam(dt); return; } const g = this.gun, W = G.W, hp = this.hp; hp.tick(dt); if (hp.dead) { this.dead = true; G.playerDead(this.lastHit || { part: 'thorax', bleed: 1 }); return; } if (hp.ko > 0) { if (!this.down) this.fall(); return this.lie(dt); } if (this.down) this.wake(); if (this.veh) return Veh.ride(this, dt); const pk = hp.pk > 0;
     // обзор
     const fk = Math.tan(this.cam.fov * DEG / 2) / Math.tan(C.fov * DEG / 2), sm = lerp(1, fk * C.adsSens * (g.scope && !g.glOn && !this.rOn ? Math.pow(1 / g.mag_x, .85) : 1), this.ads), mx = G.mx * .0011 * C.sens * sm, my = G.my * .0011 * C.sens * sm; G.mx = G.my = 0; this.yaw -= mx; this.pitch = clamp(this.pitch - my, -1.48, 1.48);
     // позы

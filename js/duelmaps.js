@@ -5,6 +5,7 @@ const DMAPS = {
   house: { n: 'Общежитие', x: 20, z: 14, d: 'Тесное здание: комнаты, коридоры, два этажа', build: W => buildHostel(W) },
   site: { n: 'Стройка', x: 26, z: 19, d: 'Недостроенный дом: лестницы, открытые этажи, крыша', build: W => buildSite(W) },
   wood: { n: 'Лес', x: 34, z: 27, d: 'Деревья, овраги, камни и сторожка', build: W => buildWood(W), h: woodH, green: 1 },
+  valley: { n: 'Долина', x: 249, z: 249, d: 'Большая карта с УАЗами и БТР', build: W => buildValley(W) },
   town: { n: 'Квартал', x: 28, z: 21, d: 'Улица, дома, магазины и гаражи: ломается почти всё', build: W => buildQuarter(W), road: 3.5 },
 };
 const duelMap = m => typeof m === 'string' && Object.hasOwn(DMAPS, m) ? m : 'yard';
