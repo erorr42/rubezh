@@ -79,6 +79,8 @@ function buildMaterials(q) {
 
 /* Отделка для карт дуэли: создаётся один раз, когда нужна */
 function vn2(x, y, px, py, s) { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const w = (a, n) => ((a % n) + n) % n, x0 = w(xi, px), y0 = w(yi, py), x1 = w(xi + 1, px), y1 = w(yi + 1, py), a = _h(x0, y0, s), b = _h(x1, y0, s), c = _h(x0, y1, s), d = _h(x1, y1, s); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+/* спил нужен и на больших картах, где лежат брёвна */
+function ringMat() { if (!MAT.ring) (MAT.ring = new THREE.MeshStandardMaterial({ ...genTex(256, (u, v, o) => { const x = u - .5, y = v - .5, r = Math.hypot(x, y) * 2, an = Math.atan2(y, x), q = r + (fbm(u, v, 5, 3, 371) - .5) * .09, k = Math.sin(q * 78) * .5 + .5, cr = Math.abs(Math.sin(an * 3.5 + q * .6)) < .03 * (r + .2) && r > .15 ? 1 : 0; if (q > .93) setc(o, .28, .2, .14, .8 + k * .3); else setc(o, .84, .63, .4, (.7 + k * .26 - r * .12) * (1 - cr * .6)); o.h = q > .93 ? .4 : k * .14 - cr * .7; }, .9), vertexColors: true, color: 0x8f938f, roughness: .95, metalness: 0, envMapIntensity: 1.2 })).name = 'ring'; }
 function duelMats() {
   if (MAT.paint) return; const S = 512, V = { vertexColors: true }, add = (k, t, o) => { MAT[k] = new THREE.MeshStandardMaterial({ ...t, ...V, roughness: .9, metalness: 0, envMapIntensity: 1.7, ...o }); MAT[k].name = k; };
   /* крашеная стена: ровная, с потёками и тонкими трещинами */
@@ -93,7 +95,7 @@ function duelMats() {
   /* старое бревно: серо-бурое, с продольными трещинами */
   add('log', genTex(S, (u, v, o) => { const wv = (vn2(u * 5, v * 3, 5, 3, 361) - .5) * .06, U = u + wv, g = vn2(U * 36, v * 2, 36, 2, 363), h = vn2(U * 150, v * 6, 150, 6, 365), a = fbm(u, v, 4, 5, 367), c = smooth(.8, .88, vn2(U * 22, v * 3, 22, 3, 369)); setc(o, lerp(.5, .56, a), lerp(.38, .47, a), lerp(.27, .38, a), (.78 + (g - .5) * .5 + (h - .5) * .3) * (1 - c * .62)); o.h = h * .35 + g * .3 - c * 1.3; }, 1.2));
   /* спил: годовые кольца, кора по краю */
-  add('ring', genTex(256, (u, v, o) => { const x = u - .5, y = v - .5, r = Math.hypot(x, y) * 2, an = Math.atan2(y, x), q = r + (fbm(u, v, 5, 3, 371) - .5) * .09, k = Math.sin(q * 78) * .5 + .5, cr = Math.abs(Math.sin(an * 3.5 + q * .6)) < .03 * (r + .2) && r > .15 ? 1 : 0; if (q > .93) setc(o, .28, .2, .14, .8 + k * .3); else setc(o, .84, .63, .4, (.7 + k * .26 - r * .12) * (1 - cr * .6)); o.h = q > .93 ? .4 : k * .14 - cr * .7; }, .9));
+  ringMat();
   /* газоблок 60 на 24 см */
   add('block', genTex(S, (u, v, o) => { const row = v * 5 | 0, x = u * 2 + (row % 2) * .5, bx = x % 1, by = v * 5 % 1, e = Math.min(Math.min(bx, 1 - bx) * .6, Math.min(by, 1 - by) * .24), t = _h((x | 0) % 2, row, 381), p = fbm(u, v, 100, 2, 383), a = fbm(u, v, 4, 5, 385), g = e < .0045 + p * .003; setc(o, 1, .99, .96, g ? .56 + p * .2 : .78 + (t - .5) * .1 + (a - .5) * .12 - smooth(.7, .8, p) * .08); o.h = g ? .1 : -smooth(.66, .76, p) * .16; }, .6));
   /* речной песок: зерно и мягкие волны */

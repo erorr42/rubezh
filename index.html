@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="stylesheet" href="css/style.css?v=17">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
@@ -54,7 +54,7 @@
 <div id="end" class="ov" hidden><div class="card"><h2 id="et"></h2><p id="es"></p><div id="etb"></div><dl id="ed"></dl><div class="row"><button id="again">В мастерскую</button></div></div></div>
 
 <script type="module">
-const VER = location.hostname === 'localhost' ? Date.now() : '29';
+const VER = location.hostname === 'localhost' ? Date.now() : '30';
 const msg = t => { document.getElementById('loadt').textContent = t; };
 try {
   window.THREE = await import('three');

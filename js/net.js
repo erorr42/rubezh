@@ -1,7 +1,7 @@
 'use strict';
 /* Совместный рейд. Браузеры соединяются напрямую (WebRTC, PeerJS), а если не выходит, через сервер (relay.js). Хост считает ботов и время,
    каждый игрок сам отвечает за своё движение и здоровье, попадания засчитывает стрелявший. */
-const NET_V = 17, NET_MAX = 4, NET_ICE = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NET_V = 18, NET_MAX = 4, NET_ICE = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, NET_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 OUTFITS.mate = [{ t: [.92, 1.05, .8], j: 0x6b6a4e, p: 0x5d5c46, v: 0x3c4a34, h: 'helm', hc: 0x55573f, vest: 'plate', pack: 1 }, { t: [.62, .8, 1.15], j: 0x4d5a6a, p: 0x3f4650, v: 0x2b3440, h: 'helm', hc: 0x33404f, vest: 'plate', pack: 1 }, { t: [1.45, 1.15, .75], j: 0x7a6a50, p: 0x6a5c46, v: 0x5a4630, h: 'helm', hc: 0x6e5a3c, vest: 'plate', pack: 1 }, { t: [.62, .6, .6], j: 0x4a4e48, p: 0x34372f, v: 0x5a2f28, h: 'helm', hc: 0x3a3d38, vest: 'plate', pack: 1 }];
 const num = (v, a = -1e4, b = 1e4) => { v = +v; return v >= a && v <= b ? v : clamp(v || 0, a, b); }, vec = a => V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v, k = 1000) => [Math.round(v.x * k) / k, Math.round(v.y * k) / k, Math.round(v.z * k) / k];
 const packBuild = b => ({ w: b.w, m: b.mods, s: b.opt?.shift || 0, r: b.opt?.riser || 0 });
@@ -30,7 +30,7 @@ class Puppet {
   update(dt) {
     if (this.lbl) { this.lbl.visible = !this.dead; if (!this.dead) { this.lbl.position.copy(this.rig.j[J.head]); this.lbl.position.y += .32 + this.lbl.position.distanceTo(this.G.cam.position) * .02; } } if (this.dead) { if (this.body.rag) this.body.stepRag(dt, this.G.W); Tactics.tube(this); return; }
     const B = this.buf; if (B.length) { this.lag = damp(this.lag ?? 110, Net.far ? 230 : 110, 1.5, dt); const t = performance.now() - this.off - this.lag; while (B.length > 2 && B[1].t <= t) B.shift(); const a = B[0], b = B[1] || a; this.put(a.a, b.a, b === a ? 0 : clamp((t - a.t) / (b.t - a.t))); } if (this.ko) return this.body.stepRag(dt, this.G.W); this.pose(dt);
-    const sp = Math.hypot(this.vel.x, this.vel.z); this.stepD += sp * dt; if (this.stepD > (sp > 3.6 ? 1.3 : .8)) { this.stepD = 0; if (this.pos.distanceTo(this.G.cam.position) < 38) SND.step(this.pos, this.G.W.floor(this.pos.x, this.pos.z, this.pos.y, .2, .5).phys, (sp > 3.6 ? 1.1 : .55) * (this.crouch > .5 ? .4 : 1)); }
+    const sp = Math.hypot(this.vel.x, this.vel.z); this.stepD = this.veh ? 0 : this.stepD + sp * dt; if (this.stepD > (sp > 3.6 ? 1.3 : .8)) { this.stepD = 0; if (this.pos.distanceTo(this.G.cam.position) < 38) SND.step(this.pos, this.G.W.floor(this.pos.x, this.pos.z, this.pos.y, .2, .5).phys, (sp > 3.6 ? 1.1 : .55) * (this.crouch > .5 ? .4 : 1)); }
   }
   die(v, imp, j) { if (this.dead && !this.pend) return; if (this.pend) this.pose(.016); this.pend = false; this.dead = true; this.ko = false; this.body.g.visible = true; this.body.ragdoll(v, imp, this.rig.j[j] || this.rig.j[1]); if (this.lbl) this.lbl.visible = false; if (Math.random() < .5) SND.hurt(this.rig.j[J.head], 1.2); }
   dispose() { this.gunsM.forEach(g => g !== this.body.gun && g.root.traverse(m => m.isMesh && m.geometry.dispose())); this.body.dispose(); if (this.lbl) this.G.W.scene.remove(this.lbl); }

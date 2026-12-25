@@ -29,7 +29,7 @@ const Boom = {
   hurt(k, p, owner, G, d) {
     const B = BOOM[k], o = p.clone(), R = B.r; if (d) o.addScaledVector(d, -.12); o.y += .2; { const w = G.W.ray(p, V3(0, 1, 0), .25); if (w) o.y = p.y + Math.max(0, w.t - .04); }
     for (const a of G.actors) {
-      if (a.dead || a.puppet || a.veh?.K.closed || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; let n = 0, top = 'thorax', tk = 0, air = 0; const was = a.hp.total();
+      if (a.dead || a.puppet || a.veh?.K.closed || Duel.mate(owner?.nid, a.nid)) continue; const c = a.rig.j[1], ds = c.distanceTo(p); if (ds > R) continue; /* открытая машина своих не закрывает */ G.W.ign = a.veh || null; let n = 0, top = 'thorax', tk = 0, air = 0; const was = a.hp.total();
       const hit = (pt, f) => { const pr = pt === 'thorax' && a.armor?.body ? .35 : pt === 'head' && a.armor?.helm ? .4 : 1; f *= pr; a.hp.damage(pt, f); if (Math.random() < .5) a.hp.bleed[pt] = 1; if (f > tk) { tk = f; top = pt; } if (!n++) Struck(a, 'thorax', V3().subVectors(c, p).normalize(), 1.6); };
       for (const [j, pt] of [[2, 'head'], [1, 'thorax'], [0, 'stomach'], [11, 'lleg'], [12, 'rleg'], [6, 'rarm'], [5, 'larm']]) { if (a.hp.dead) break; const q = a.rig.j[j];
         /* струя кумулятивного заряда идёт сквозь стену */ if (d && B.jet && (pt === 'thorax' || pt === 'head' || pt === 'stomach')) { const v = V3().subVectors(q, p), t = v.dot(d); if (t > -.4 && t < B.jet && v.addScaledVector(d, -t).length() < .34 + t * .05) { hit(pt, 190); continue; } }
@@ -37,6 +37,7 @@ const Boom = {
       /* ударная волна вблизи: броня от неё не спасает */ if (B.wave && !a.hp.dead && air && ds < B.wave) { const f = air * B.blow * Math.pow(1 - ds / B.wave, .8); const nk = a.hp.nok; /* в упор — насмерть, без нокаута */ if (f > 100) a.hp.nok = true; a.hp.damage('thorax', f); a.hp.nok = nk; if (f > tk) { tk = f; top = 'thorax'; } n++; }
       if (n) a.onHit({ part: a.hp.dead ? 'thorax' : top, dmg: tk, boom: 1, bk: k, owner, dist: owner?.pos ? owner.pos.distanceTo(p) : ds, ammo: { n: B.s }, pen: true, p: p.clone(), o: p.clone(), lost: Math.max(0, was - (a.hp.dead ? 0 : a.hp.total())) }, V3().subVectors(c, o).normalize().multiplyScalar(4), G);
       if (a === G.player && !a.dead) { a.shake = Math.max(a.shake, (1.4 - ds / 11) * Math.min(1.3, B.ruin + .2)); if (ds < 9) SND.ring(); if (ds < 6 && B.ruin > 1.1 && this.pass(p, o, a.eye, B.ruin, G)) { a.conc = Math.max(a.conc || 0, 3.2 - ds * .4); SND.deaf(3); } }
+      G.W.ign = null;
     }
   },
   /* светошумовая: сила зависит от расстояния, взгляда и преград */

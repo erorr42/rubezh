@@ -21,7 +21,7 @@ const turn = h => [-h[1], -h[0], -h[3], -h[2]];
 function tube(W, mat, a, b, r, o = {}) {
   const A = V3(...a), B = V3(...b), d = V3().subVectors(B, A), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()), m = A.add(B).multiplyScalar(.5), us = o.us || US_OF[mat] || .6, tk = o.tk || .95 + W.rng() * .1;
   const put = (g, mt, c) => { tint(g, c, W.rng, 1, tk); g.applyQuaternion(q); g.translate(m.x, m.y, m.z); W.addGeo(mt, g); }, g = new THREE.CylinderGeometry(o.r2 ?? r, r, L, o.seg || 10, 1, true).toNonIndexed(), uv = g.attributes.uv, k = Math.max(1, Math.round(6.283 * r * us * 2)) / 2, sh = o.u || 0; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k + sh, uv.getY(i) * L * us + sh * 1.7); put(g, mat, o.col);
-  if (o.cap) for (const e of [1, -1]) { const c = new THREE.CircleGeometry(e > 0 ? o.r2 ?? r : r, o.seg || 10).toNonIndexed(); c.rotateX(-e * Math.PI / 2); c.translate(0, e * L / 2, 0); put(c, o.cap, o.capCol); }
+  if (o.cap === 'ring') ringMat(); if (o.cap) for (const e of [1, -1]) { const c = new THREE.CircleGeometry(e > 0 ? o.r2 ?? r : r, o.seg || 10).toNonIndexed(); c.rotateX(-e * Math.PI / 2); c.translate(0, e * L / 2, 0); put(c, o.cap, o.capCol); }
 }
 const tubeS = (s, mat, a, b, r, o) => { const p = q => { const [x, z] = s.at(q[0], q[2]); return [x, s.y + q[1], z]; }; tube(s.W, mat, p(a), p(b), r, o); };
 /* плоская картинка на всю грань */
